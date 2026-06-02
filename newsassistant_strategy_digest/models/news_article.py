@@ -51,7 +51,7 @@ class NewsArticle(models.Model):
     )
 
     # -------------------------------------------------------------------------
-    # AI Infrastructure (duplicated to avoid cross-module dependency)
+    # AI Infrastructure (self-contained)
     # -------------------------------------------------------------------------
 
     def _call_ai(self, system_prompt, user_content, temperature=0.1):
@@ -131,7 +131,7 @@ class NewsArticle(models.Model):
     def _parse_ai_json(self, raw_text):
         """Parse JSON from AI response, handling markdown fences and thinking blocks."""
         text = raw_text.strip()
-        text = re.sub(r"<think>.*?</think>", "", text, flags=re.DOTALL).strip()
+        text = re.sub(r"\s*thinking.*? response", "", text, flags=re.DOTALL).strip()
 
         if text.startswith("```"):
             first_newline = text.find("\n")
@@ -143,46 +143,30 @@ class NewsArticle(models.Model):
         return json.loads(text)
 
     # -------------------------------------------------------------------------
-    # Cron / Pipeline
+    # Strategy Label Evaluation (overrides base no-op)
     # -------------------------------------------------------------------------
 
-    def _cron_strategy_eval_impl(self):
-        """Cron entry point: queue evaluation jobs for unprocessed articles."""
-        articles = self.search([
-            ("state", "=", "scraped"),
-            ("strategy_eval_state", "=", "pending"),
-        ])
-
-        _logger.info(
-            "Strategy eval cron: found %d unprocessed articles",
-            len(articles),
-        )
-
-        for article in articles:
-            article.with_delay(
-                channel="root.newsassistant",
-                description=f"Strategy eval: {article.title[:50]}",
-            )._evaluate_strategy_labels()
-
-        return len(articles)
-
     def _evaluate_strategy_labels(self):
-        """Queue job: evaluate this article against all active strategies.
+        """Evaluate this article against all active strategies with digest prompts.
 
-        For each active strategy with a non-empty prompt, calls the AI and
-        assigns matching labels. Marks strategy_eval_state as processed when done.
+        For each active strategy with a non-empty digest_prompt, calls the AI and
+        assigns matching labels. Sets strategy_eval_state to processed when done.
         """
         self.ensure_one()
+        if self.strategy_eval_state == "processed":
+            return
+
         _logger.info("Evaluating strategy labels for article: %s", self.title)
 
         today = fields.Date.today()
         strategies = self.env["strategy.strategy"].search([("state", "=", "active")])
         active_strategies = strategies.filtered(
-            lambda s: s._is_active_for_period(today, today) and s.prompt and s.prompt.strip()
+            lambda s: s._is_active_for_period(today, today)
+            and s.digest_prompt and s.digest_prompt.strip()
         )
 
         if not active_strategies:
-            _logger.info("No active strategies with prompts — marking article as processed")
+            _logger.info("No active strategies with digest prompts — marking article as processed")
             self.write({"strategy_eval_state": "processed"})
             return
 
@@ -222,17 +206,16 @@ class NewsArticle(models.Model):
         """Evaluate this article against a single strategy.
 
         Args:
-            strategy: strategy.strategy record with a non-empty prompt.
+            strategy: strategy.strategy record with a non-empty digest_prompt.
 
         Returns:
             tuple: (strategy.label recordset, reasoning str)
-                   Labels to assign (subset of strategy.label_ids) and LLM reasoning.
         """
         self.ensure_one()
 
         label_names = [label.name for label in strategy.label_ids]
 
-        prompt_text = html_to_markdown(strategy.prompt)
+        prompt_text = html_to_markdown(strategy.digest_prompt)
         system_prompt = (
             "/no_think\n"
             f"{prompt_text}\n\n"
@@ -247,7 +230,6 @@ class NewsArticle(models.Model):
             "Only include labels that clearly apply. Return an empty list if none apply."
         )
 
-        # Prepare article content
         article_content = f"Title: {self.title}\n\n"
         if self.summary:
             article_content += f"Summary: {self.summary}\n\n"
@@ -311,7 +293,7 @@ class NewsArticle(models.Model):
         self.with_delay(
             channel="root.newsassistant",
             description=f"Strategy eval (manual): {self.title[:50]}",
-        )._evaluate_strategy_labels()
+        )._evaluate_strategies()
 
         return {
             "type": "ir.actions.client",
@@ -347,7 +329,7 @@ class NewsArticle(models.Model):
             article.with_delay(
                 channel="root.newsassistant",
                 description=f"Strategy eval (manual): {article.title[:50]}",
-            )._evaluate_strategy_labels()
+            )._evaluate_strategies()
 
         message = _("Queued %d article(s) for strategy label evaluation.") % len(articles)
         if skipped:
