@@ -1,11 +1,10 @@
 [options]
-db_host = postgres
-db_port = 5432
-db_user = odoo
-db_password = False
+# Database connection is provided by docker-compose via the odoo service
+# environment (HOST/PORT/USER/PASSWORD). Do not set db_host/db_port/db_user/
+# db_password here: the official entrypoint only injects them when absent.
 db_name = newsassistant
 db_filter = newsassistant
-addons_path = /mnt/extra-addons,/mnt/oca/web,/mnt/oca/queue
+addons_path = /mnt/extra-addons,/mnt/extra-addons/oca/queue
 smtp_server = mailpit
 smtp_port = 1025
 admin_passwd = YOUR_ADMIN_PASSWORD

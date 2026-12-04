@@ -1,0 +1,4 @@
+[submodule "oca/queue"]
+	path = oca/queue
+	url = https://github.com/OCA/queue.git
+	branch = 18.0

@@ -1,3 +1,6 @@
+# Copyright 2026 Verein sozialinfo.ch
+# License LGPL-3.0 or later (http://www.gnu.org/licenses/lgpl.html)
+
 """Migrate strategy.strategy: rename column prompt → digest_prompt.
 
 The strategy base module was extracted from newsassistant_strategy_digest in

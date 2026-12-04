@@ -67,7 +67,7 @@
                                     title="Re-evaluate this article against all active strategies"/>
                         </div>
                     </group>
-                    <group invisible="not strategy_reasoning" string="Reasoning">
+                    <group groups="newsassistant.newsassistant_group_admin" invisible="not strategy_reasoning" string="Reasoning">
                         <field name="strategy_reasoning" nolabel="1" readonly="1"/>
                     </group>
                     <group string="Labels">

@@ -1,3 +1,6 @@
+# Copyright 2026 Verein sozialinfo.ch
+# License LGPL-3.0 or later (http://www.gnu.org/licenses/lgpl.html)
+
 """Website scraping extension for news.source."""
 import base64
 import json

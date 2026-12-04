@@ -1,3 +1,6 @@
+# Copyright 2026 Verein sozialinfo.ch
+# License LGPL-3.0 or later (http://www.gnu.org/licenses/lgpl.html)
+
 {
     "name": "Newsassistant Blog",
     "version": "18.0.1.5.0",

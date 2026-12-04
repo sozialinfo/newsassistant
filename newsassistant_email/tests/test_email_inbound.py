@@ -1,3 +1,6 @@
+# Copyright 2026 Verein sozialinfo.ch
+# License LGPL-3.0 or later (http://www.gnu.org/licenses/lgpl.html)
+
 """Tests for inbound email handling on news.snapshot."""
 from unittest.mock import patch
 

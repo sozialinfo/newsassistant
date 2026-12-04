@@ -1,6 +1,9 @@
+# Copyright 2026 Verein sozialinfo.ch
+# License LGPL-3.0 or later (http://www.gnu.org/licenses/lgpl.html)
+
 {
     "name": "News Assistant",
-    "version": "18.0.3.5.0",
+    "version": "18.0.3.5.1",
     "category": "Marketing",
     "summary": "Automated news capture and triage — base module",
     "description": """

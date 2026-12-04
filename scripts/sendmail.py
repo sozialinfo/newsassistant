@@ -1,4 +1,7 @@
 #!/usr/bin/env python3
+# Copyright 2026 Verein sozialinfo.ch
+# License LGPL-3.0 or later (http://www.gnu.org/licenses/lgpl.html)
+
 """Inject a test newsletter email into Odoo via XMLRPC.
 
 Usage:

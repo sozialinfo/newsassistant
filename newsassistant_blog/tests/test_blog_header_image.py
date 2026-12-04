@@ -1,3 +1,6 @@
+# Copyright 2026 Verein sozialinfo.ch
+# License LGPL-3.0 or later (http://www.gnu.org/licenses/lgpl.html)
+
 """Tests for blog post header image display and attachment."""
 import base64
 import json

@@ -1,16 +1,37 @@
-filestore/
-*.pyc
+# Python
 __pycache__/
-.vscode/
-.idea/
+*.pyc
 *.egg-info/
 dist/
 build/
-.opencode/
-.env
+.venv/
+venv/
+
+# Odoo
+filestore/
 *.pot
-TODO.md
 odoo.conf
 caddy.conf
+
+# Node
+node_modules/
+
+# Local config / secrets
+.env
+docker-compose.override.yml
+
+# Editor / OS
+.vscode/
+.idea/
+.DS_Store
+
+# Logs & test artifacts
+*.log
 test-results/
+
+# Local-only project files (kept out of the public release)
 Makefile
+TODO.md
+agents.md
+openspec/
+opencode.json

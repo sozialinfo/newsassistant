@@ -35,7 +35,7 @@ technical notes.
 ## Quick Start — Local Development
 
 ```bash
-git clone https://github.com/sozialinfo/newsassistant
+git clone --recurse-submodules https://github.com/sozialinfo/newsassistant
 cd newsassistant
 cp odoo.conf.example odoo.conf
 cp .env.example .env
@@ -47,6 +47,10 @@ docker compose run --rm odoo odoo -d newsassistant \
   --stop-after-init
 docker compose restart odoo
 ```
+
+> **Submodules:** the OCA `queue_job` addon is vendored as a git submodule under
+> `oca/queue`. If you cloned without `--recurse-submodules`, run
+> `git submodule update --init --recursive` before starting the stack.
 
 After the container starts, Odoo is available at **http://localhost:8069**.
 
@@ -164,8 +168,8 @@ All commands use native Docker / Docker Compose — no `make` needed.
 | Follow Odoo logs | `docker compose logs -f odoo` |
 | Open a shell | `docker compose exec odoo odoo shell -d newsassistant` |
 | Init modules in a fresh DB | `docker compose run --rm odoo odoo -d newsassistant -i <modules> --stop-after-init` |
-| Run all tests | `docker compose run --rm odoo odoo -d test_newsassistant_\`date +%s\` -i <modules> --test-enable --test-tags=/newsassistant --stop-after-init` |
-| Run single module tests | `docker compose run --rm odoo odoo -d test_newsassistant_\`date +%s\` -i <module> --test-enable --test-tags=/<module> --stop-after-init` |
+| Run all tests | `docker compose run --rm odoo odoo -d test_newsassistant_\`date +%s\` -i <modules> --test-enable --test-tags=/newsassistant,/newsassistant_website,/newsassistant_email,/newsassistant_blog,/newsassistant_strategy,/newsassistant_strategy_digest,/newsassistant_strategy_watch --workers=0 --stop-after-init` |
+| Run single module tests | `docker compose run --rm odoo odoo -d test_newsassistant_\`date +%s\` -i <module> --test-enable --test-tags=/<module> --workers=0 --stop-after-init` |
 | Export translations | `docker compose exec odoo odoo -d newsassistant --modules=<module> --i18n-export=/tmp/<module>.pot --stop-after-init` |
 | Send test email | `python scripts/sendmail.py test@example.ch newsassistant` |
 
@@ -312,7 +316,19 @@ Open the source record and read the `error_message` field. Common causes:
 
 ---
 
+## Contributing
+
+Contributions are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md) for the
+development setup, test and coding conventions, and
+[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for community expectations.
+
+For security issues, **do not** open a public ticket — see [SECURITY.md](SECURITY.md).
+
+---
+
 ## License
 
-The project is licensed under **AGPL-3** (see `LICENSE`).  
-Individual addons declare **LGPL-3** in their `__manifest__.py`.
+The project is licensed under **AGPL-3.0** (see [`LICENSE`](LICENSE)).
+Following the [Odoo Community Association](https://odoo-community.org/) pattern,
+individual addons declare **LGPL-3** in their `__manifest__.py`, and every
+Python file carries a `# License LGPL-3.0 or later` header.

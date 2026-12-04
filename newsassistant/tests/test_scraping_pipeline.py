@@ -1,5 +1,9 @@
+# Copyright 2026 Verein sozialinfo.ch
+# License LGPL-3.0 or later (http://www.gnu.org/licenses/lgpl.html)
+
 """Tests for snapshot-based article extraction pipeline."""
 import json
+import os
 import unittest
 from unittest.mock import MagicMock, patch
 
@@ -63,6 +67,10 @@ class TestSnapshotExtraction(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
+        # AI is mocked via requests.post; a dummy key satisfies the env guard.
+        cls.enterClassContext(
+            patch.dict(os.environ, {"INFOMANIAK_AI_API_KEY": "test-key"})
+        )
         cls.env = cls.env(context=dict(cls.env.context, queue_job__no_delay=True))
         cls.source = cls.env["news.source"].create({
             "name": "Test Source",

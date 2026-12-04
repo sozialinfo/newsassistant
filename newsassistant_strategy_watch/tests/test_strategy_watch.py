@@ -1,3 +1,6 @@
+# Copyright 2026 Verein sozialinfo.ch
+# License LGPL-3.0 or later (http://www.gnu.org/licenses/lgpl.html)
+
 import json as json_mod
 from unittest.mock import MagicMock, patch
 
@@ -33,7 +36,6 @@ class TestStrategyWatchArticle(TransactionCase):
     def setUpClass(cls):
         super().setUpClass()
         cls.StrategyStrategy = cls.env["strategy.strategy"]
-        cls.StrategyLabel = cls.env["strategy.label"]
 
         cls.strategy = cls.StrategyStrategy.create({
             "name": "Watch Test Strategy",
@@ -168,7 +170,7 @@ class TestStrategyWatchDistillation(TransactionCase):
         }
 
     def test_distill_watch_prompt_from_description(self):
-        """Distill watch prompt from strategy description."""
+        """Distillation from a description saves a watch prompt and notifies."""
         strategy = self.StrategyStrategy.create({
             "name": "Watch Distill Test",
             "description": "Focus on policy developments in the social sector.",
@@ -176,7 +178,7 @@ class TestStrategyWatchDistillation(TransactionCase):
 
         with patch.object(strategy.__class__, "_call_ai",
                           return_value=self._mock_distill_response()):
-            result = strategy.action_distill_watch_prompt()
+            result = strategy._do_distill_watch_prompt()
 
         self.assertIn("Watch for policy changes", strategy.watch_prompt)
         self.assertEqual(result["type"], "ir.actions.client")
@@ -196,7 +198,7 @@ class TestStrategyWatchDistillation(TransactionCase):
         }
         with patch.object(strategy.__class__, "_call_ai", return_value=mock_result):
             with self.assertRaises(UserError):
-                strategy.action_distill_watch_prompt()
+                strategy._distill_watch_prompt()
 
     def test_distill_watch_prompt_invalid_json_raises(self):
         """Distill raises UserError when AI returns invalid JSON."""
@@ -212,13 +214,13 @@ class TestStrategyWatchDistillation(TransactionCase):
         }
         with patch.object(strategy.__class__, "_call_ai", return_value=mock_result):
             with self.assertRaises(UserError):
-                strategy.action_distill_watch_prompt()
+                strategy._distill_watch_prompt()
 
     def test_distill_watch_prompt_no_content_raises(self):
         """Distill raises UserError when strategy has no content."""
         strategy = self.StrategyStrategy.create({"name": "No Content Watch"})
         with self.assertRaises(UserError):
-            strategy.action_distill_watch_prompt()
+            strategy._distill_watch_prompt()
 
     def test_distill_watch_prompt_overwrite_wizard(self):
         """Distill opens confirmation wizard when watch_prompt already exists."""

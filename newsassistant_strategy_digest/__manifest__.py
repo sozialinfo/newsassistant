@@ -1,6 +1,9 @@
+# Copyright 2026 Verein sozialinfo.ch
+# License LGPL-3.0 or later (http://www.gnu.org/licenses/lgpl.html)
+
 {
     "name": "News Assistant - Strategy Digest",
-    "version": "18.0.4.1.0",
+    "version": "18.0.4.1.1",
     "category": "Productivity",
     "summary": "AI-powered strategy digest: label articles by strategic relevance and generate executive briefs",
     "author": "Verein sozialinfo.ch",

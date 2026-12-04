@@ -1,3 +1,6 @@
+# Copyright 2026 Verein sozialinfo.ch
+# License LGPL-3.0 or later (http://www.gnu.org/licenses/lgpl.html)
+
 """Settings extension for newsassistant_email: email alias configuration."""
 from odoo import api, fields, models
 

@@ -65,7 +65,7 @@
                         <field name="strategy_watch" widget="boolean_toggle"
                                invisible="strategy_watch_state == 'pending'"/>
                     </group>
-                    <group invisible="not strategy_watch_reasoning" string="Watch Reasoning">
+                    <group groups="newsassistant.newsassistant_group_admin" invisible="not strategy_watch_reasoning" string="Watch Reasoning">
                         <field name="strategy_watch_reasoning" nolabel="1" readonly="1"/>
                     </group>
                 </page>

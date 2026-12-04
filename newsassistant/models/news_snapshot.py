@@ -1,3 +1,6 @@
+# Copyright 2026 Verein sozialinfo.ch
+# License LGPL-3.0 or later (http://www.gnu.org/licenses/lgpl.html)
+
 import json
 import logging
 import threading
@@ -160,11 +163,9 @@ class NewsSnapshot(models.Model):
         implements its own ``_discover_articles_<type>()`` method.
         """
         self.ensure_one()
-        method_map = {
-            "website": self._discover_articles_website,
-            "email": self._discover_articles_email,
-        }
-        method = method_map.get(self.source_id.source_type)
+        method = getattr(
+            self, f"_discover_articles_{self.source_id.source_type}", None
+        )
         if method:
             return method()
         raise NotImplementedError(

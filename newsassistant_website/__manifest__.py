@@ -1,6 +1,9 @@
+# Copyright 2026 Verein sozialinfo.ch
+# License LGPL-3.0 or later (http://www.gnu.org/licenses/lgpl.html)
+
 {
     "name": "News Assistant — Website",
-    "version": "18.0.2.2.0",
+    "version": "18.0.2.2.1",
     "category": "Marketing",
     "summary": "Website scraping for News Assistant",
     "description": """
@@ -30,6 +33,6 @@
     "installable": True,
     "application": False,
     "auto_install": False,
-"post_init_hook": "hooks.post_init_hook",
+    "post_init_hook": "post_init_hook",
     "external_dependencies": {"python": ["requests"]},
 }
