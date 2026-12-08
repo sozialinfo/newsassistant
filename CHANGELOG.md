@@ -43,6 +43,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   is empty. docker-compose binds Odoo to `127.0.0.1` and shares the token.
 - CI pins `actions/checkout` to a commit SHA; `scripts/sendmail.py` reads
   credentials from the environment.
+- CI bumped `actions/checkout` to v7.0.1 (Node.js 24), removing the Node.js 20
+  deprecation warning.
 - `docker-compose.yml` no longer references the external `opencode` proxy
   network, so the base file runs anywhere (including CI). The network is now
   attached through a host-specific `docker-compose.override.yml`; see
