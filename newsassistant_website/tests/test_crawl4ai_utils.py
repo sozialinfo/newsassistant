@@ -35,6 +35,18 @@ def _make_crawl4ai_response(
 class TestCrawl4aiFetch(TransactionCase):
     """Tests for fetch_page() utility using crawl4ai."""
 
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        # The SSRF guard performs DNS resolution; stub it so these tests stay
+        # hermetic (rejection is covered separately below).
+        cls.enterClassContext(
+            patch(
+                "odoo.addons.newsassistant_website.models.crawl4ai_utils.is_safe_outbound_url",
+                return_value=True,
+            )
+        )
+
     @patch("odoo.addons.newsassistant_website.models.crawl4ai_utils.requests.post")
     def test_fetch_page_success(self, mock_post):
         """Successful crawl4ai fetch returns content and images dict."""
@@ -134,6 +146,20 @@ class TestCrawl4aiFetch(TransactionCase):
 
 
 @tagged("post_install", "-at_install")
+class TestFetchPageSsrf(TransactionCase):
+    """fetch_page() must refuse unsafe targets before contacting crawl4ai."""
+
+    def test_fetch_page_rejects_private_url(self):
+        with self.assertRaises(ValueError) as ctx:
+            fetch_page("http://169.254.169.254/latest/meta-data/")
+        self.assertIn("unsafe", str(ctx.exception).lower())
+
+    def test_fetch_page_rejects_localhost(self):
+        with self.assertRaises(ValueError):
+            fetch_page("http://localhost:8069/web/database/manager")
+
+
+@tagged("post_install", "-at_install")
 class TestMarkdownToHtml(TransactionCase):
     """Tests for markdown_to_html() conversion."""
 
@@ -155,3 +181,10 @@ class TestMarkdownToHtml(TransactionCase):
         """Result is always a string."""
         result = markdown_to_html("Some content")
         self.assertIsInstance(result, str)
+
+    def test_fallback_escapes_html_when_markdown_missing(self):
+        """The no-markdown fallback must not emit raw HTML."""
+        with patch.dict("sys.modules", {"markdown": None}):
+            result = markdown_to_html("<script>alert(1)</script>")
+        self.assertNotIn("<script>", result)
+        self.assertIn("&lt;script&gt;", result)

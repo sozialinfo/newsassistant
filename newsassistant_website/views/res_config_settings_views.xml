@@ -16,10 +16,18 @@
                         </div>
                     </setting>
                     <setting string="crawl4ai API Token"
-                             help="Optional Bearer token for crawl4ai server authentication. Required when using JWT auth. Leave empty if no auth is needed.">
+                             help="Optional Bearer token for crawl4ai server authentication. Leave empty to use the CRAWL4AI_API_TOKEN environment variable.">
                         <div class="content-group">
                             <div class="mt16" style="width: 100%;">
                                 <field name="newsassistant_crawl4ai_api_token" password="True"/>
+                            </div>
+                        </div>
+                    </setting>
+                    <setting string="Allow Scraping Private Networks"
+                             help="Off by default. The scraper refuses to fetch URLs resolving to private, loopback or link-local addresses to prevent server-side request forgery. Enable only for intentional intranet sources.">
+                        <div class="content-group">
+                            <div class="mt16">
+                                <field name="newsassistant_allow_private_urls"/>
                             </div>
                         </div>
                     </setting>

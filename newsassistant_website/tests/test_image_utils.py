@@ -61,6 +61,27 @@ class TestShouldSkipImageUrl(TransactionCase):
 class TestValidateAndDownloadImage(TransactionCase):
     """Tests for validate_and_download_image()."""
 
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        # Stub the SSRF guard (DNS resolution) so these tests stay hermetic.
+        cls.enterClassContext(
+            patch(
+                "odoo.addons.newsassistant_website.models.image_utils.is_safe_outbound_url",
+                return_value=True,
+            )
+        )
+
+    def test_rejects_private_url(self):
+        """The SSRF guard blocks private targets before any request is made."""
+        with patch(
+            "odoo.addons.newsassistant_website.models.image_utils.is_safe_outbound_url",
+            return_value=False,
+        ):
+            data, filename = validate_and_download_image("http://10.0.0.5/x.jpg")
+        self.assertIsNone(data)
+        self.assertIsNone(filename)
+
     @patch("odoo.addons.newsassistant_website.models.image_utils.requests.get")
     def test_accepts_valid_landscape_jpeg(self, mock_get):
         """Valid landscape JPEG at minimum size (800x400) is accepted."""
@@ -124,6 +145,16 @@ class TestValidateAndDownloadImage(TransactionCase):
 @tagged("post_install", "-at_install")
 class TestSelectHeaderImage(TransactionCase):
     """Tests for select_header_image()."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.enterClassContext(
+            patch(
+                "odoo.addons.newsassistant_website.models.image_utils.is_safe_outbound_url",
+                return_value=True,
+            )
+        )
 
     def test_returns_none_for_empty_dict(self):
         """Empty images dict returns None, None."""

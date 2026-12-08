@@ -15,6 +15,25 @@ from odoo.addons.queue_job.exception import RetryableJobError
 
 _logger = logging.getLogger(__name__)
 
+# Hard cap on the stored size of an inbound email body. Guards against
+# oversized/spam messages exhausting memory or storage (the body is not the
+# only cost: it is later sent to the LLM for extraction).
+MAX_INBOUND_BODY_LENGTH = 500_000
+
+# Tags that can execute code or otherwise escape the intended markup. They are
+# removed entirely from stored email HTML.
+_DANGEROUS_TAGS = (
+    "script", "style", "noscript", "iframe", "frame", "frameset",
+    "object", "embed", "applet", "form", "input", "button", "select",
+    "textarea", "meta", "link", "base", "svg", "math", "template",
+)
+
+# Attributes that must carry a safe URL scheme.
+_URL_ATTRIBUTES = (
+    "href", "src", "xlink:href", "formaction", "action", "background",
+    "poster", "srcdoc", "data",
+)
+
 
 def extract_domain(email_from):
     """Extract the domain from an email address string.
@@ -43,9 +62,15 @@ def sanitize_email_html(html_content):
     """Sanitize inbound email HTML for storage.
 
     Removes:
-    - <script> and <style> tags
-    - Tracking pixels (1x1 images)
-    - Common email-specific junk elements
+    - Dangerous tags that can execute code (``<script>``, ``<iframe>``,
+      ``<svg>`` with event handlers, form controls, …)
+    - Event handler attributes (``on*``) and dangerous URL schemes
+      (``javascript:``, ``vbscript:``, non-image ``data:`` URIs)
+    - Tracking pixels (1x1 images) and common tracking-URL images
+    - Hidden elements often used for tracking
+
+    This is defence in depth: the stored value is only ever displayed as
+    escaped text in the backend (see the ``raw_content`` field in the views).
 
     Args:
         html_content: Raw HTML from email body.
@@ -58,9 +83,10 @@ def sanitize_email_html(html_content):
 
     soup = BeautifulSoup(html_content, "lxml")
 
-    # Remove scripts and styles
-    for tag in soup.find_all(["script", "style", "noscript"]):
-        tag.decompose()
+    # Remove dangerous tags (and their content) entirely.
+    for tag_name in _DANGEROUS_TAGS:
+        for tag in soup.find_all(tag_name):
+            tag.decompose()
 
     # Remove tracking pixels (1x1 images)
     for img in soup.find_all("img"):
@@ -80,6 +106,22 @@ def sanitize_email_html(html_content):
     # Remove hidden elements often used for tracking
     for tag in soup.find_all(style=re.compile(r"display\s*:\s*none")):
         tag.decompose()
+
+    # Strip event handlers and dangerous URL schemes from the remaining tags.
+    for tag in soup.find_all(True):
+        for attr in list(tag.attrs):
+            name = attr.lower()
+            value = tag.attrs[attr]
+            if name.startswith("on"):
+                del tag.attrs[attr]
+                continue
+            if name in _URL_ATTRIBUTES:
+                joined = " ".join(value) if isinstance(value, list) else str(value)
+                scheme = joined.strip().lower()
+                if scheme.startswith(("javascript:", "vbscript:")) or (
+                    scheme.startswith("data:") and not scheme.startswith("data:image/")
+                ):
+                    del tag.attrs[attr]
 
     return str(soup)
 
@@ -123,6 +165,15 @@ class NewsSnapshotEmail(models.Model):
 
         # Lookup or auto-create the news.source for this domain
         source = self._get_or_create_email_source(domain)
+
+        # Cap the stored size to avoid memory/storage exhaustion from
+        # oversized (or malicious) messages.
+        if body and len(body) > MAX_INBOUND_BODY_LENGTH:
+            _logger.warning(
+                "Inbound email body truncated from %d to %d chars (from %s)",
+                len(body), MAX_INBOUND_BODY_LENGTH, email_from,
+            )
+            body = body[:MAX_INBOUND_BODY_LENGTH]
 
         # Sanitize email HTML body
         clean_body = sanitize_email_html(body) if body else ""
@@ -419,8 +470,14 @@ class NewsSnapshotEmail(models.Model):
             _logger.info("Found existing email source for domain %s: %s", domain, source.name)
             return source
 
-        # Auto-create: ask AI for the publication name
-        name = self._ai_get_source_name(domain)
+        # Auto-create: the publication name is derived locally (the domain
+        # itself) by default. Calling the external AI for an arbitrary
+        # attacker-chosen domain is opt-in, to avoid turning inbound mail into
+        # an unauthenticated, unbounded paid-API amplification vector.
+        if self._is_ai_source_naming_enabled():
+            name = self._ai_get_source_name(domain)
+        else:
+            name = domain
 
         _logger.info("Creating new email source for domain %s with name '%s'", domain, name)
         source = NewsSource.sudo().create({
@@ -431,6 +488,17 @@ class NewsSnapshotEmail(models.Model):
             "state": "ok",
         })
         return source
+
+    def _is_ai_source_naming_enabled(self):
+        """Whether auto-created sources may use an external AI call for naming.
+
+        Disabled by default; enable with the
+        ``newsassistant_email.ai_source_naming`` system parameter.
+        """
+        value = self.env["ir.config_parameter"].sudo().get_param(
+            "newsassistant_email.ai_source_naming", default="False"
+        )
+        return str(value).strip().lower() in ("true", "1", "yes")
 
     def _ai_get_source_name(self, domain):
         """Use AI to determine the publication name for an email domain.

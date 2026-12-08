@@ -138,6 +138,15 @@ class StrategyStrategy(models.Model):
     _description = "Strategy"
     _order = "name"
 
+    # Whitelist of methods the ``strategy.distill.confirm`` wizard is allowed to
+    # dispatch to. ``method_name`` is supplied by clients, so it must never be
+    # used as an arbitrary attribute name (see ``action_confirm_distill``).
+    # Sister modules that add a ``_do_distill_*`` entry point must add it here.
+    _DISTILL_DISPATCH_METHODS = (
+        "_do_distill_digest_prompt",
+        "_do_distill_watch_prompt",
+    )
+
     # -------------------------------------------------------------------------
     # Fields
     # -------------------------------------------------------------------------
@@ -443,8 +452,12 @@ class StrategyDistillConfirm(models.TransientModel):
     def action_confirm_distill(self):
         """Confirm overwrite and run the distillation for the strategy."""
         self.ensure_one()
-        if self.method_name and hasattr(self.strategy_id, self.method_name):
-            getattr(self.strategy_id, self.method_name)()
+        method_name = self.method_name
+        if (
+            method_name in self.strategy_id._DISTILL_DISPATCH_METHODS
+            and hasattr(self.strategy_id, method_name)
+        ):
+            getattr(self.strategy_id, method_name)()
         else:
             self.strategy_id._do_distill_prompt()
         return {

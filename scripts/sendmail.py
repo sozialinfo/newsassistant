@@ -7,11 +7,18 @@
 Usage:
     scripts/sendmail.py <from-address> [<db>]
 
+Credentials and endpoint are read from the environment (with dev defaults):
+    ODOO_URL       (default http://localhost:8069)
+    ODOO_DB        (default newsassistant)
+    ODOO_USER      (default admin)
+    ODOO_PASSWORD  (default admin)
+
 Examples:
     scripts/sendmail.py editor@skos.ch
-    scripts/sendmail.py newsletter@sozialinfo.ch newsassistant
+    ODOO_DB=newsassistant scripts/sendmail.py newsletter@sozialinfo.ch
 """
 import email as emaillib
+import os
 import sys
 import xmlrpc.client
 from datetime import datetime, timezone
@@ -23,9 +30,16 @@ def main():
         sys.exit(1)
 
     sender = sys.argv[1]
-    db = sys.argv[2] if len(sys.argv) > 2 else "newsassistant"
-    user = "admin"
-    pwd = "admin"
+    base_url = os.environ.get("ODOO_URL", "http://localhost:8069")
+    db = sys.argv[2] if len(sys.argv) > 2 else os.environ.get("ODOO_DB", "newsassistant")
+    user = os.environ.get("ODOO_USER", "admin")
+    pwd = os.environ.get("ODOO_PASSWORD", "admin")
+    if user == "admin" and pwd == "admin":
+        print(
+            "WARNING: using default admin/admin credentials. "
+            "Set ODOO_USER/ODOO_PASSWORD for non-dev environments.",
+            file=sys.stderr,
+        )
 
     domain = sender.split("@")[-1] if "@" in sender else sender
     pub_name = domain.split(".")[0].capitalize()
@@ -87,7 +101,7 @@ def main():
         "message_id": str(parsed["Message-ID"] or ""),
     }
 
-    url = f"http://localhost:8069/xmlrpc/2"
+    url = f"{base_url.rstrip('/')}/xmlrpc/2"
     try:
         common = xmlrpc.client.ServerProxy(f"{url}/common")
         uid = common.authenticate(db, user, pwd, {})

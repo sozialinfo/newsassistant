@@ -33,13 +33,14 @@ services:
     depends_on:
       - postgres
     ports:
-      - "8069:8069"
+      - "127.0.0.1:8069:8069"
     environment:
       - HOST=postgres
       - PORT=5432
       - USER=odoo
       - PASSWORD=${POSTGRES_PASSWORD:-odoo}
       - INFOMANIAK_AI_API_KEY=${INFOMANIAK_AI_API_KEY}
+      - CRAWL4AI_API_TOKEN=${CRAWL4AI_API_TOKEN:-dev-token}
     volumes:
       - .:/mnt/extra-addons
       - ./odoo.conf:/etc/odoo/odoo.conf:ro

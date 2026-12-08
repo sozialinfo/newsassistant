@@ -45,7 +45,12 @@
                     </group>
                     <notebook>
                         <page string="Content">
-                            <field name="raw_content" nolabel="1" readonly="1" widget="html"/>
+                            <!-- Rendered as escaped text: raw_content holds untrusted
+                                 captured HTML (inbound email / scraped pages) and must
+                                 never be interpreted as markup in the backend. -->
+                            <field name="raw_content" nolabel="1" readonly="1"
+                                   widget="text"
+                                   style="font-family: monospace; white-space: pre-wrap;"/>
                         </page>
                         <page string="Child Snapshots"
                               invisible="not is_listing">

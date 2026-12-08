@@ -51,6 +51,9 @@ class TestEmailInbound(TransactionCase):
 
     def test_unknown_domain_creates_new_source(self):
         """Email from unknown domain auto-creates a news.source."""
+        self.env["ir.config_parameter"].sudo().set_param(
+            "newsassistant_email.ai_source_naming", "True"
+        )
         with patch.object(
             self.env["news.snapshot"].__class__,
             "_ai_get_source_name",
@@ -68,6 +71,53 @@ class TestEmailInbound(TransactionCase):
         self.assertEqual(source.source_type, "email")
         self.assertEqual(source.sender_domain, "brandnewdomain123.example.com")
         self.assertEqual(source.name, "New Newsletter")
+
+    def test_unknown_domain_uses_domain_by_default(self):
+        """Without AI naming enabled, the auto-created source is named by domain."""
+        with patch.object(
+            self.env["news.snapshot"].__class__,
+            "_ai_get_source_name",
+            return_value="Should Not Be Used",
+        ) as mock_name, trap_jobs():
+            snapshot = self.env["news.snapshot"].message_new({
+                "email_from": "info@noname123.example.com",
+                "body": "<p>Content</p>",
+                "subject": "Test",
+            })
+        mock_name.assert_not_called()
+        self.assertEqual(snapshot.source_id.name, "noname123.example.com")
+
+    def test_inbound_body_is_truncated(self):
+        """Oversized inbound bodies are truncated before storage."""
+        from odoo.addons.newsassistant_email.models.news_snapshot_email import (
+            MAX_INBOUND_BODY_LENGTH,
+        )
+        huge_body = "<p>" + ("x" * (MAX_INBOUND_BODY_LENGTH + 5000)) + "</p>"
+        self.env["news.source"].create({
+            "name": "Big Body Source",
+            "source_type": "email",
+            "sender_domain": "bigbody.example.com",
+        })
+        snapshot = self._send_email("news@bigbody.example.com", body=huge_body)
+        self.assertLessEqual(len(snapshot.raw_content), MAX_INBOUND_BODY_LENGTH + 1000)
+
+    def test_sanitize_email_html_strips_handlers_and_scripts(self):
+        """Event handlers, javascript: URLs and dangerous tags are removed."""
+        from odoo.addons.newsassistant_email.models.news_snapshot_email import (
+            sanitize_email_html,
+        )
+        dirty = (
+            "<img src=x onerror=alert(1)>"
+            "<a href=\"javascript:alert(2)\">x</a>"
+            "<iframe src=\"https://evil.example.com\"></iframe>"
+            "<svg onload=alert(3)></svg>"
+        )
+        clean = sanitize_email_html(dirty)
+        self.assertNotIn("onerror", clean)
+        self.assertNotIn("onload", clean)
+        self.assertNotIn("javascript:", clean)
+        self.assertNotIn("<iframe", clean)
+        self.assertNotIn("<svg", clean)
 
     def test_auto_created_source_is_active(self):
         """Auto-created source is active immediately."""

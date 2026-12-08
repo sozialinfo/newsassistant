@@ -63,7 +63,7 @@ After the container starts, Odoo is available at **http://localhost:8069**.
 # .env
 INFOMANIAK_AI_API_KEY=your-infomaniak-key   # required — all AI calls
 PIXABAY_API_KEY=your-pixabay-key            # optional — blog header images
-CRAWL4AI_API_TOKEN=dev-token                # optional — defaults to dev-token in docker-compose
+CRAWL4AI_API_TOKEN=dev-token                # optional in dev — shared by Odoo and crawl4ai
 ```
 
 | Variable | Required | Purpose |
@@ -71,7 +71,7 @@ CRAWL4AI_API_TOKEN=dev-token                # optional — defaults to dev-token
 | `INFOMANIAK_AI_API_KEY` | Yes | AI extraction, triage, digest, strategy evaluation |
 | `POSTGRES_PASSWORD` | Yes | Postgres connection (default: `odoo`) |
 | `PIXABAY_API_KEY` | No | Fallback blog header images (also settable via Odoo Settings UI) |
-| `CRAWL4AI_API_TOKEN` | No (dev) / Yes (prod) | Token for crawl4ai auth. Defaults to `dev-token` in docker-compose. Set a secure value in production. |
+| `CRAWL4AI_API_TOKEN` | No (dev) / Yes (prod) | Token for crawl4ai auth. Docker-compose gives both Odoo and crawl4ai the same value; Odoo also falls back to this env var when the token is not set in Settings. Set a secure value in production. |
 
 ---
 
@@ -147,12 +147,16 @@ crawl4ai.example.com {
 
 The token is set via `CRAWL4AI_API_TOKEN`. Clients must send it as a Bearer token in the
 `Authorization` header. In Odoo, set the crawl4ai endpoint URL and token in **Settings →
-Technical → System Parameters**:
+News Assistant → Settings**, or directly in **Settings → Technical → System Parameters**:
 
 | Key | Value |
 |---|---|
-| `newsassistant.crawl4ai_endpoint` | `https://crawl4ai.example.com` |
-| `newsassistant.crawl4ai_api_token` | `<your-token>` |
+| `newsassistant_website.crawl4ai_url` | `https://crawl4ai.example.com` |
+| `newsassistant_website.crawl4ai_api_token` | `<your-token>` |
+
+The scraper refuses to fetch URLs that resolve to private, loopback, link-local or
+metadata addresses (SSRF protection). If you intentionally scrape intranet sources, set
+`newsassistant_website.allow_private_urls` to `True`.
 
 ---
 
@@ -270,12 +274,12 @@ docker compose exec odoo odoo shell -d newsassistant --no-http \
 **Cause:** The crawl4ai container binds to loopback only when no `CRAWL4AI_API_TOKEN`
 is set, making it unreachable from the Odoo container.
 
-**Fix:** Ensure `CRAWL4AI_API_TOKEN` is set in `.env` (defaults to `dev-token` in
-docker-compose) and recreate the container:
+**Fix:** Ensure `CRAWL4AI_API_TOKEN` is set in `.env` and recreate the container:
 ```bash
 docker compose up -d crawl4ai --force-recreate
 ```
-Then restart Odoo so it picks up the token:
+Then restart Odoo so it picks up the token (Odoo reads it from the environment when the
+Settings token is empty):
 ```bash
 docker compose restart odoo
 ```

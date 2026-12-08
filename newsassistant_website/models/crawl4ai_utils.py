@@ -5,8 +5,11 @@
 import logging
 
 import requests
+from markupsafe import escape
 
 from odoo.addons.queue_job.exception import RetryableJobError
+
+from .url_safety import is_safe_outbound_url
 
 _logger = logging.getLogger(__name__)
 
@@ -15,7 +18,7 @@ MAX_CONTENT_LENGTH = 30000
 DEFAULT_CRAWL4AI_URL = "http://crawl4ai:11235"
 
 
-def fetch_page(url, crawl4ai_url=None, crawl4ai_api_token=None):
+def fetch_page(url, crawl4ai_url=None, crawl4ai_api_token=None, allow_private=False):
     """Fetch a page using self-hosted crawl4ai server.
 
     crawl4ai renders JavaScript using Chromium and returns clean markdown
@@ -26,6 +29,8 @@ def fetch_page(url, crawl4ai_url=None, crawl4ai_api_token=None):
         crawl4ai_url: Optional crawl4ai server URL. Falls back to
                       DEFAULT_CRAWL4AI_URL if not provided.
         crawl4ai_api_token: Optional Bearer token for authenticated servers.
+        allow_private: Allow fetching URLs that resolve to private/internal
+                       addresses. Disabled by default (SSRF protection).
 
     Returns:
         Tuple of (content, images_dict):
@@ -33,9 +38,13 @@ def fetch_page(url, crawl4ai_url=None, crawl4ai_api_token=None):
             - images_dict: Dictionary of {alt: src} for images on the page
 
     Raises:
-        ValueError: On permanent API errors (success=false, no results, parse failure).
+        ValueError: On permanent API errors (unsafe URL, success=false, no
+            results, parse failure).
         RetryableJobError: On transient failures (timeout, connection error, non-200).
     """
+    if not is_safe_outbound_url(url, allow_private=allow_private):
+        raise ValueError(f"Refusing to fetch unsafe or non-public URL: {url}")
+
     if not crawl4ai_url:
         crawl4ai_url = DEFAULT_CRAWL4AI_URL
     api_url = f"{crawl4ai_url}/crawl"
@@ -136,5 +145,7 @@ def markdown_to_html(markdown_text):
             extensions=["tables", "fenced_code"],
         )
     except ImportError:
+        # Escape the input: this fallback builds HTML by string formatting, so
+        # unescaped text would inject markup.
         paragraphs = markdown_text.split("\n\n")
-        return "".join(f"<p>{p.strip()}</p>" for p in paragraphs if p.strip())
+        return "".join(f"<p>{escape(p.strip())}</p>" for p in paragraphs if p.strip())

@@ -14,9 +14,18 @@ class ResConfigSettings(models.TransientModel):
     )
     newsassistant_crawl4ai_api_token = fields.Char(
         string="crawl4ai API Token",
-        default="dev-token",
-        help="Bearer token for crawl4ai server authentication. "
-             "Defaults to 'dev-token' in docker-compose. Set to empty for no auth.",
+        default="",
+        help="Bearer token for crawl4ai server authentication. When left empty "
+             "the CRAWL4AI_API_TOKEN environment variable is used. Set the same "
+             "value as the crawl4ai service in docker-compose.",
+    )
+    newsassistant_allow_private_urls = fields.Boolean(
+        string="Allow Scraping Private Networks",
+        default=False,
+        help="Disabled by default: the scraper refuses to fetch URLs that "
+             "resolve to private, loopback or link-local addresses (SSRF "
+             "protection). Enable only if you intentionally scrape intranet "
+             "sources.",
     )
 
     @api.model
@@ -29,8 +38,11 @@ class ResConfigSettings(models.TransientModel):
         )
         res["newsassistant_crawl4ai_api_token"] = ICP.get_param(
             "newsassistant_website.crawl4ai_api_token",
-            default="dev-token",
+            default="",
         )
+        res["newsassistant_allow_private_urls"] = ICP.get_param(
+            "newsassistant_website.allow_private_urls", default="False"
+        ) in ("True", "true", "1")
         return res
 
     def set_values(self):
@@ -43,4 +55,8 @@ class ResConfigSettings(models.TransientModel):
         ICP.set_param(
             "newsassistant_website.crawl4ai_api_token",
             self.newsassistant_crawl4ai_api_token or "",
+        )
+        ICP.set_param(
+            "newsassistant_website.allow_private_urls",
+            "True" if self.newsassistant_allow_private_urls else "False",
         )

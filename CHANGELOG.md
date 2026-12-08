@@ -5,6 +5,34 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Security
+
+- **Stored XSS (`newsassistant`)**: `news.snapshot.raw_content` holds untrusted
+  captured HTML (inbound email / scraped pages) and was rendered with the HTML
+  widget. It is now displayed as escaped text, and `sanitize_email_html()`
+  additionally strips event handlers, dangerous URL schemes and active tags.
+- **SSRF (`newsassistant_website`)**: outbound page and header-image fetches now
+  reject URLs resolving to private, loopback, link-local or metadata addresses,
+  including every redirect hop. Enabled per deployment with
+  `newsassistant_website.allow_private_urls` when intranet scraping is intended.
+- **Privilege escalation (`newsassistant_strategy`)**: the distill confirmation
+  wizard no longer dispatches to arbitrary methods; `method_name` is validated
+  against a whitelist.
+- **Access control (`newsassistant_email`)**: users are no longer granted write
+  access to `news.snapshot` (matching the base module's read-only intent).
+- Inbound email bodies are capped in size and no longer trigger an external AI
+  call per unknown sender domain by default (`newsassistant_email.ai_source_naming`).
+
+### Changed
+
+- `newsassistant_website`: the crawl4ai token no longer has a hardcoded default;
+  Odoo reads `CRAWL4AI_API_TOKEN` from the environment when the Settings value
+  is empty. docker-compose binds Odoo to `127.0.0.1` and shares the token.
+- CI pins `actions/checkout` to a commit SHA; `scripts/sendmail.py` reads
+  credentials from the environment.
+
 ## [1.0.0] - 2026-12-04
 
 First public release.

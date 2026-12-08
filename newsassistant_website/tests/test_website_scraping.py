@@ -133,6 +133,13 @@ class TestWebsiteDiscoverArticles(TransactionCase):
         cls.enterClassContext(
             patch.dict(os.environ, {"INFOMANIAK_AI_API_KEY": "test-key"})
         )
+        # Stub the outbound URL guard (DNS) so discovery tests stay hermetic.
+        cls.enterClassContext(
+            patch(
+                "odoo.addons.newsassistant_website.models.news_source_website.is_safe_outbound_url",
+                return_value=True,
+            )
+        )
         cls.source = cls.env["news.source"].create({
             "name": "Test Source",
             "source_type": "website",

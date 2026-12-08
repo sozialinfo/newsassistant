@@ -5,6 +5,7 @@
 import base64
 import json
 import logging
+import os
 import time
 from urllib.parse import urljoin, urlparse
 
@@ -15,6 +16,7 @@ from odoo.addons.newsassistant.models.news_source import normalize_url, parse_ai
 
 from .crawl4ai_utils import fetch_page, markdown_to_html
 from .image_utils import select_header_image
+from .url_safety import is_safe_outbound_url
 
 _logger = logging.getLogger(__name__)
 
@@ -115,12 +117,28 @@ class NewsSourceWebsite(models.Model):
         )
 
     def _get_crawl4ai_api_token(self):
-        """Get the configured crawl4ai API token from settings or fallback to dev default."""
+        """Get the configured crawl4ai API token.
+
+        Falls back to the ``CRAWL4AI_API_TOKEN`` environment variable (shared
+        with the crawl4ai container by docker-compose) before giving up. There
+        is intentionally no hardcoded default secret.
+        """
         ICP = self.env["ir.config_parameter"].sudo()
-        return ICP.get_param(
-            "newsassistant_website.crawl4ai_api_token",
-            default="dev-token",
+        token = ICP.get_param("newsassistant_website.crawl4ai_api_token", default="")
+        if not token:
+            token = os.environ.get("CRAWL4AI_API_TOKEN", "")
+        return token
+
+    def _get_allow_private_urls(self):
+        """Whether scraping may target private/internal addresses.
+
+        Disabled by default (SSRF protection). Enable with the
+        ``newsassistant_website.allow_private_urls`` system parameter.
+        """
+        value = self.env["ir.config_parameter"].sudo().get_param(
+            "newsassistant_website.allow_private_urls", default="False"
         )
+        return str(value).strip().lower() in ("true", "1", "yes")
 
     def _scrape_listing(self):
         """Queue job: fetch the listing page, create a listing snapshot.
@@ -157,7 +175,12 @@ class NewsSourceWebsite(models.Model):
         # Fetch listing page via crawl4ai
         fetch_start = time.time()
         try:
-            content, _ = fetch_page(self.url, crawl4ai_url=self._get_crawl4ai_url(), crawl4ai_api_token=self._get_crawl4ai_api_token())
+            content, _ = fetch_page(
+                self.url,
+                crawl4ai_url=self._get_crawl4ai_url(),
+                crawl4ai_api_token=self._get_crawl4ai_api_token(),
+                allow_private=self._get_allow_private_urls(),
+            )
             fetch_duration = time.time() - fetch_start
             add_entry(
                 "info",
@@ -224,7 +247,12 @@ class NewsSourceWebsite(models.Model):
         _logger.info("Fetching article page for snapshot: %s", article_url)
 
         try:
-            markdown_content, images_dict = fetch_page(article_url, crawl4ai_url=self._get_crawl4ai_url(), crawl4ai_api_token=self._get_crawl4ai_api_token())
+            markdown_content, images_dict = fetch_page(
+                article_url,
+                crawl4ai_url=self._get_crawl4ai_url(),
+                crawl4ai_api_token=self._get_crawl4ai_api_token(),
+                allow_private=self._get_allow_private_urls(),
+            )
         except RetryableJobError:
             raise
         except ValueError as e:
@@ -366,6 +394,14 @@ class NewsSnapshotWebsite(models.Model):
             if not normalized.startswith(("http://", "https://")):
                 continue
 
+            # Skip URLs that would fetch from the internal network / metadata
+            # endpoints (SSRF protection). The final fetch re-checks this too.
+            if not is_safe_outbound_url(
+                normalized, allow_private=self.source_id._get_allow_private_urls()
+            ):
+                add_entry("warning", f"Skipped unsafe URL: {normalized[:120]}")
+                continue
+
             # Skip binary resources
             path_lower = urlparse(normalized).path.lower()
             skip_extensions = (
@@ -459,7 +495,11 @@ class NewsSnapshotWebsite(models.Model):
 
         # Select header image
         if images_dict:
-            image_data, filename = select_header_image(images_dict, base_url=article_url)
+            image_data, filename = select_header_image(
+                images_dict,
+                base_url=article_url,
+                allow_private=self.source_id._get_allow_private_urls(),
+            )
             if image_data:
                 vals["header_image"] = base64.b64encode(image_data).decode("utf-8")
                 vals["header_image_filename"] = filename
