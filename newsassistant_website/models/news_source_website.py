@@ -5,7 +5,6 @@
 import base64
 import json
 import logging
-import os
 import time
 from urllib.parse import urljoin, urlparse
 
@@ -14,8 +13,8 @@ from odoo import _, api, fields, models
 from odoo.addons.queue_job.exception import RetryableJobError
 from odoo.addons.newsassistant.models.news_source import normalize_url, parse_ai_json
 
-from .crawl4ai_utils import fetch_page, markdown_to_html
 from .image_utils import select_header_image
+from .markdown_utils import markdown_to_html
 from .url_safety import is_safe_outbound_url
 
 _logger = logging.getLogger(__name__)
@@ -108,26 +107,26 @@ class NewsSourceWebsite(models.Model):
 
         return log
 
-    def _get_crawl4ai_url(self):
-        """Get the configured crawl4ai server URL from settings or fallback to default."""
-        ICP = self.env["ir.config_parameter"].sudo()
-        return ICP.get_param(
-            "newsassistant_website.crawl4ai_url",
-            default="http://crawl4ai:11235",
-        )
+    def _fetch_page(self, url):
+        """Fetch ``url`` through the scraping provider selected in settings.
 
-    def _get_crawl4ai_api_token(self):
-        """Get the configured crawl4ai API token.
+        Centralises the SSRF guard so every installed provider benefits from the
+        same protection: only ``http(s)`` URLs pointing at public addresses are
+        allowed (unless private networks are explicitly permitted).
 
-        Falls back to the ``CRAWL4AI_API_TOKEN`` environment variable (shared
-        with the crawl4ai container by docker-compose) before giving up. There
-        is intentionally no hardcoded default secret.
+        Returns:
+            Tuple of ``(markdown_content, images_dict)``.
+
+        Raises:
+            ValueError: if the URL is unsafe or the provider reports a permanent
+                error.
+            RetryableJobError: on transient provider failures.
         """
-        ICP = self.env["ir.config_parameter"].sudo()
-        token = ICP.get_param("newsassistant_website.crawl4ai_api_token", default="")
-        if not token:
-            token = os.environ.get("CRAWL4AI_API_TOKEN", "")
-        return token
+        allow_private = self._get_allow_private_urls()
+        if not is_safe_outbound_url(url, allow_private=allow_private):
+            raise ValueError(f"Refusing to fetch unsafe or non-public URL: {url}")
+        provider = self.env["news.scraper.provider"]._get_active_provider()
+        return provider.fetch_page(url)
 
     def _get_allow_private_urls(self):
         """Whether scraping may target private/internal addresses.
@@ -143,10 +142,10 @@ class NewsSourceWebsite(models.Model):
     def _scrape_listing(self):
         """Queue job: fetch the listing page, create a listing snapshot.
 
-        Stage 1: Fetches the listing page via crawl4ai, creates a listing
-        ``news.snapshot`` with the fetched content. The snapshot's
-        ``_discover_articles()`` is auto-enqueued to find article URLs and
-        create child snapshots.
+        Stage 1: Fetches the listing page through the active scraping provider,
+        creates a listing ``news.snapshot`` with the fetched content. The
+        snapshot's ``_discover_articles()`` is auto-enqueued to find article
+        URLs and create child snapshots.
         """
         self.ensure_one()
         _logger.info("Scraping listing for source: %s (%s)", self.name, self.url)
@@ -172,19 +171,14 @@ class NewsSourceWebsite(models.Model):
 
         add_entry("info", f"Starting listing scrape for {self.name}", metadata={"url": self.url})
 
-        # Fetch listing page via crawl4ai
+        # Fetch listing page via the configured scraping provider
         fetch_start = time.time()
         try:
-            content, _ = fetch_page(
-                self.url,
-                crawl4ai_url=self._get_crawl4ai_url(),
-                crawl4ai_api_token=self._get_crawl4ai_api_token(),
-                allow_private=self._get_allow_private_urls(),
-            )
+            content, _ = self._fetch_page(self.url)
             fetch_duration = time.time() - fetch_start
             add_entry(
                 "info",
-                f"crawl4ai fetch complete ({len(content)} chars)",
+                f"Page fetch complete ({len(content)} chars)",
                 duration=fetch_duration,
                 metadata={"url": self.url, "content_length": len(content)},
             )
@@ -192,7 +186,7 @@ class NewsSourceWebsite(models.Model):
             raise
         except ValueError as e:
             fetch_duration = time.time() - fetch_start
-            add_entry("error", f"crawl4ai fetch failed: {e}", duration=fetch_duration)
+            add_entry("error", f"Page fetch failed: {e}", duration=fetch_duration)
             self.write({"state": "error", "error_message": str(e)})
             self._create_listing_log(
                 level="error",
@@ -231,9 +225,10 @@ class NewsSourceWebsite(models.Model):
         _logger.info("Source %s: listing snapshot %d created", self.name, listing_snapshot.id)
 
     def _fetch_and_create_snapshot(self, article_url, title="", parent_listing_id=None):
-        """Queue job: fetch an article page via crawl4ai and create a child snapshot.
+        """Queue job: fetch an article page and create a child snapshot.
 
-        The child snapshot is created with ``skip_snapshot_extraction=True`` to
+        The page is fetched through the active scraping provider. The child
+        snapshot is created with ``skip_snapshot_extraction=True`` to
         prevent the base create() from enqueuing a separate extraction job.
         Instead, ``_extract_articles_website()`` is called synchronously to
         handle extraction and header image selection.
@@ -247,20 +242,15 @@ class NewsSourceWebsite(models.Model):
         _logger.info("Fetching article page for snapshot: %s", article_url)
 
         try:
-            markdown_content, images_dict = fetch_page(
-                article_url,
-                crawl4ai_url=self._get_crawl4ai_url(),
-                crawl4ai_api_token=self._get_crawl4ai_api_token(),
-                allow_private=self._get_allow_private_urls(),
-            )
+            markdown_content, images_dict = self._fetch_page(article_url)
         except RetryableJobError:
             raise
         except ValueError as e:
-            _logger.warning("crawl4ai fetch failed for %s: %s", article_url, e)
+            _logger.warning("Page fetch failed for %s: %s", article_url, e)
             return
 
         if not markdown_content or not markdown_content.strip():
-            _logger.warning("No content returned from crawl4ai for %s", article_url)
+            _logger.warning("No content returned for %s", article_url)
             return
 
         # Convert Markdown → HTML (canonical format for snapshots)

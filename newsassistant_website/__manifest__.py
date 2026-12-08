@@ -3,12 +3,12 @@
 
 {
     "name": "News Assistant — Website",
-    "version": "18.0.2.2.1",
+    "version": "18.0.3.0.0",
     "category": "Marketing",
     "summary": "Website scraping for News Assistant",
     "description": """
         Extends News Assistant with website scraping capabilities:
-        - crawl4ai integration for JavaScript-rendered pages
+        - Pluggable scraping providers (install a provider module and select it in Settings)
         - AI-powered article URL discovery from listing pages
         - Per-article snapshot creation with Markdown→HTML conversion
         - Header image selection and validation

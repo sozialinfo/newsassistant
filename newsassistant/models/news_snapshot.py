@@ -19,7 +19,8 @@ class NewsSnapshot(models.Model):
     """Raw content capture between a news source and its extracted articles.
 
     A snapshot represents a point-in-time capture of content from a news source.
-    Website sources create one snapshot per article page (fetched via Jina).
+    Website sources create one snapshot per article page (fetched via the
+    configured scraping provider).
     Email sources create one snapshot per received email.
 
     On creation, a queue job is automatically enqueued to extract articles.

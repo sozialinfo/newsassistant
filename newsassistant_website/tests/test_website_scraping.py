@@ -57,7 +57,7 @@ class TestWebsiteListingScrape(TransactionCase):
             "url": "https://example.com/news",
         })
 
-    @patch("odoo.addons.newsassistant_website.models.news_source_website.fetch_page")
+    @patch("odoo.addons.newsassistant_website.models.news_source_website.NewsSourceWebsite._fetch_page")
     def test_scrape_listing_creates_listing_snapshot(self, mock_fetch):
         """Listing scrape creates a listing snapshot and enqueues _discover_articles."""
         mock_fetch.return_value = (LISTING_MARKDOWN, {})
@@ -76,14 +76,14 @@ class TestWebsiteListingScrape(TransactionCase):
         discover_jobs = [j for j in trap.enqueued_jobs if j.method_name == "_discover_articles"]
         self.assertEqual(len(discover_jobs), 1)
 
-    @patch("odoo.addons.newsassistant_website.models.news_source_website.fetch_page")
-    def test_scrape_listing_crawl4ai_error_raises_retryable(self, mock_fetch):
-        """crawl4ai error raises RetryableJobError."""
-        mock_fetch.side_effect = RetryableJobError("crawl4ai error", seconds=300)
+    @patch("odoo.addons.newsassistant_website.models.news_source_website.NewsSourceWebsite._fetch_page")
+    def test_scrape_listing_provider_error_raises_retryable(self, mock_fetch):
+        """A transient provider error raises RetryableJobError."""
+        mock_fetch.side_effect = RetryableJobError("provider error", seconds=300)
         with self.assertRaises(RetryableJobError):
             self.source._scrape_listing()
 
-    @patch("odoo.addons.newsassistant_website.models.news_source_website.fetch_page")
+    @patch("odoo.addons.newsassistant_website.models.news_source_website.NewsSourceWebsite._fetch_page")
     def test_scrape_listing_updates_source_state(self, mock_fetch):
         """Successful listing scrape updates source state and last_scrape_date."""
         mock_fetch.return_value = ("# empty", {})
@@ -93,7 +93,7 @@ class TestWebsiteListingScrape(TransactionCase):
         self.assertEqual(self.source.state, "ok")
         self.assertTrue(self.source.last_scrape_date)
 
-    @patch("odoo.addons.newsassistant_website.models.news_source_website.fetch_page")
+    @patch("odoo.addons.newsassistant_website.models.news_source_website.NewsSourceWebsite._fetch_page")
     def test_scrape_listing_creates_log(self, mock_fetch):
         """Listing scrape creates a news.log record."""
         mock_fetch.return_value = ("# empty", {})
@@ -147,10 +147,8 @@ class TestWebsiteDiscoverArticles(TransactionCase):
         })
 
     @patch("odoo.addons.newsassistant.models.news_source.requests.post")
-    @patch("odoo.addons.newsassistant_website.models.news_source_website.fetch_page")
-    def test_discover_articles_enqueues_fetch_jobs(self, mock_fetch, mock_ai):
+    def test_discover_articles_enqueues_fetch_jobs(self, mock_ai):
         """_discover_articles enqueues _fetch_and_create_snapshot jobs for each URL."""
-        mock_fetch.return_value = (LISTING_MARKDOWN, {})
         mock_ai.return_value = _make_mock_response(200, json_data=_make_ai_response(AI_LISTING_RESPONSE))
 
         listing = self.env["news.snapshot"].with_context(skip_snapshot_extraction=True).create({

@@ -140,7 +140,7 @@ def select_header_image(images_dict, base_url=None, allow_private=False):
     """Select the first suitable header image from a dictionary of images.
 
     Args:
-        images_dict: Dictionary of {label: url} from crawl4ai response.
+        images_dict: Dictionary of {label: url} from the scraping provider.
         base_url: Optional base URL for resolving relative URLs.
         allow_private: Allow downloading from private/internal addresses.
 

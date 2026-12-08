@@ -5,8 +5,9 @@
 
 Website scraping follows URLs that ultimately derive from untrusted input
 (scraped pages and, via AI output, from arbitrary listing content). Before any
-URL is fetched by the server (either directly or through the crawl4ai service)
-it must be validated: only ``http(s)`` URLs pointing at public addresses are
+URL is fetched by the server (either directly or through the active scraping
+provider) it must be validated: only ``http(s)`` URLs pointing at public
+addresses are
 allowed. This blocks reaching the internal Docker network, loopback, cloud
 metadata endpoints (169.254.169.254) and similar targets.
 """

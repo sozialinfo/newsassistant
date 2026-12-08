@@ -15,7 +15,7 @@ cp odoo.conf.example odoo.conf
 cp .env.example .env        # fill in INFOMANIAK_AI_API_KEY if you need live AI calls
 docker compose up -d
 docker compose run --rm odoo odoo -d newsassistant \
-  -i newsassistant,newsassistant_website,newsassistant_email,newsassistant_blog,newsassistant_strategy,newsassistant_strategy_digest,newsassistant_strategy_watch \
+  -i newsassistant,newsassistant_website,newsassistant_scraper_crawl4ai,newsassistant_email,newsassistant_blog,newsassistant_strategy,newsassistant_strategy_digest,newsassistant_strategy_watch \
   --stop-after-init
 docker compose restart odoo
 ```
@@ -28,7 +28,7 @@ The OCA `queue_job` addon is a git submodule (`oca/queue`); if you cloned withou
 ```bash
 docker compose run --rm odoo odoo \
   -d test_newsassistant_$(date +%s) \
-  -i newsassistant,newsassistant_website,newsassistant_email,newsassistant_blog,newsassistant_strategy,newsassistant_strategy_digest,newsassistant_strategy_watch \
+  -i newsassistant,newsassistant_website,newsassistant_scraper_crawl4ai,newsassistant_scraper_jina,newsassistant_email,newsassistant_blog,newsassistant_strategy,newsassistant_strategy_digest,newsassistant_strategy_watch \
   --test-enable --workers=0 --stop-after-init
 ```
 

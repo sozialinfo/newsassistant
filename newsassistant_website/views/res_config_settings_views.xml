@@ -7,19 +7,12 @@
         <field name="arch" type="xml">
             <xpath expr="//app[@name='newsassistant']" position="inside">
                 <block title="Scraping" name="newsassistant_scraping_settings">
-                    <setting string="crawl4ai Server URL"
-                             help="URL of the self-hosted crawl4ai server used for all web page fetching. Default: http://crawl4ai:11235">
+                    <setting string="Scraping Provider"
+                             id="newsassistant_scraper_provider_setting"
+                             help="Provider used to fetch web pages. Only installed providers are listed.">
                         <div class="content-group">
                             <div class="mt16" style="width: 100%;">
-                                <field name="newsassistant_crawl4ai_url"/>
-                            </div>
-                        </div>
-                    </setting>
-                    <setting string="crawl4ai API Token"
-                             help="Optional Bearer token for crawl4ai server authentication. Leave empty to use the CRAWL4AI_API_TOKEN environment variable.">
-                        <div class="content-group">
-                            <div class="mt16" style="width: 100%;">
-                                <field name="newsassistant_crawl4ai_api_token" password="True"/>
+                                <field name="newsassistant_scraper_provider"/>
                             </div>
                         </div>
                     </setting>
@@ -30,6 +23,14 @@
                                 <field name="newsassistant_allow_private_urls"/>
                             </div>
                         </div>
+                    </setting>
+                    <setting string="crawl4ai Provider"
+                             help="Install the self-hosted crawl4ai provider. Requires a crawl4ai server.">
+                        <field name="module_newsassistant_scraper_crawl4ai"/>
+                    </setting>
+                    <setting string="Jina Reader Provider"
+                             help="Install the hosted Jina Reader (r.jina.ai) provider. Requires a Jina API key.">
+                        <field name="module_newsassistant_scraper_jina"/>
                     </setting>
                 </block>
             </xpath>

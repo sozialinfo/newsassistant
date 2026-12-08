@@ -9,12 +9,21 @@ uses AI to discover article URLs, then fetches each article page and stores the 
 `news.snapshot` for extraction. It handles JavaScript-rendered pages, bot protection (Cloudflare),
 PDFs, and validates header images automatically.
 
+Page fetching is **pluggable**: this module contains the pipeline and a provider interface, while
+the actual HTTP transport lives in a separate provider module. Install one (or both) and select it
+in the settings:
+
+| Provider module | Transport |
+|---|---|
+| `newsassistant_scraper_crawl4ai` | Self-hosted [crawl4ai](https://github.com/unclecode/crawl4ai) server (default) |
+| `newsassistant_scraper_jina` | Hosted [Jina Reader](https://jina.ai/reader/) (`r.jina.ai`) |
+
 Requires `newsassistant` (base module).
 
 ## Features
 
 - AI-powered article URL discovery from listing pages
-- crawl4ai integration for JavaScript-rendered pages (bypasses Cloudflare and similar bot protection)
+- Pluggable scraping providers (crawl4ai, Jina Reader) — each in its own module
 - Header image selection with validation: landscape orientation (min 800×400 px), JPEG/PNG/WebP only
 - Deduplication by normalized URL — known articles are never re-fetched
 - Daily cron job for all active website sources
@@ -32,27 +41,37 @@ ir.cron (daily)
                                             └─▶ snapshot.with_delay()._extract_articles_website()
 ```
 
-**Stage 1 — Listing discovery**: Fetches the source listing page via crawl4ai, pre-cleans the
-HTML (strips nav/footer/script/style, removes attributes except `href` and `src`), and asks the AI
-to return a JSON array of `{title, url}` objects. Known URLs are filtered out before Stage 2 jobs
-are queued.
+**Stage 1 — Listing discovery**: Fetches the source listing page through the active scraping
+provider, pre-cleans the content, and asks the AI to return a JSON array of `{title, url}` objects.
+Known URLs are filtered out before Stage 2 jobs are queued.
 
-**Stage 2 — Snapshot creation**: Fetches each article page via crawl4ai. The raw content is stored
-as a `news.snapshot`. A queue job on the base module then extracts the structured article
-(`news.article`) from the snapshot.
+**Stage 2 — Snapshot creation**: Fetches each article page through the active scraping provider.
+The raw content is stored as a `news.snapshot`. A queue job on the base module then extracts the
+structured article (`news.article`) from the snapshot.
+
+Both stages call `news.source._fetch_page()`, which applies the SSRF guard and then dispatches to
+the provider selected in the settings.
 
 ## Configuration
+
+### Scraping provider
+
+Go to **Settings → News Assistant → Scraping**. Install a provider module via its toggle, then
+pick it under **Scraping Provider**. Every installed provider shows its own settings (crawl4ai
+URL/token, Jina API key) whether or not it is the selected one.
+
+If only one provider is installed it is selected automatically; uninstalling the selected provider
+clears the setting instead of leaving a stale reference.
+
+**Allow Scraping Private Networks** is off by default (SSRF protection).
 
 ### Environment variables
 
 | Variable | Required | Description |
 |---|---|---|
 | `INFOMANIAK_AI_API_KEY` | Yes | Infomaniak AI key for URL discovery and extraction |
-
-### crawl4ai server
-
-crawl4ai runs as a separate Docker container. It is configured via **Settings → News Assistant**
-under the "Scraping" section. The default URL is `http://crawl4ai:11235`.
+| `CRAWL4AI_API_TOKEN` | Provider-specific | Fallback token for the crawl4ai provider |
+| `JINA_API_KEY` | Provider-specific | Fallback key for the Jina Reader provider |
 
 ### Adding website sources
 
@@ -92,10 +111,11 @@ For more detail, click the **Logs** smart button to see the full LLM request/res
 
 | Condition | Behaviour |
 |---|---|
-| crawl4ai server unreachable | `RetryableJobError` — retried up to 3 times with escalating delay |
-| Non-200 response from crawl4ai | `RetryableJobError` — retried up to 3 times with escalating delay |
-| crawl4ai returns `success: false` | Error logged on source; no retry |
-| HTTP 404 | Logged on source; no retry |
+| Provider server unreachable | `RetryableJobError` — retried up to 3 times with escalating delay |
+| Non-200 response from provider | `RetryableJobError` — retried up to 3 times with escalating delay |
+| Provider returns a permanent error | Error logged on source; no retry |
+| Unsafe/private URL | Error logged on source; no retry (SSRF guard) |
+| Provider not installed | `UserError` with a clear message when saving settings / scraping |
 | PDF extraction failure | Error logged on snapshot; article marked as `error` |
 | Header image fails validation | Image discarded silently; article saved without header image |
 | AI returns no URLs | Empty result logged; no snapshots created for this run |
@@ -114,17 +134,17 @@ No additional models or access rules beyond the base module.
 
 - `newsassistant` — base module (required)
 - `queue_job` — OCA background job processing
+- At least one scraping provider module (e.g. `newsassistant_scraper_crawl4ai`)
 - `INFOMANIAK_AI_API_KEY` — environment variable (required)
-- crawl4ai — self-hosted Docker container (required)
 
 ## Testing
 
 ```bash
 docker compose run --rm odoo odoo \
     -d test_newsassistant_$(date +%s) \
-    -i newsassistant_website \
+    -i newsassistant_website,newsassistant_scraper_crawl4ai,newsassistant_scraper_jina \
     --test-enable \
-    --test-tags=/newsassistant_website \
+    --test-tags=/newsassistant_website,/newsassistant_scraper_crawl4ai,/newsassistant_scraper_jina \
     --stop-after-init
 ```
 

@@ -13,7 +13,9 @@ scoring, automatic blog publishing, and strategic intelligence briefs.
 | Addon | Description | Required? |
 |---|---|---|
 | `newsassistant` | Base: shared models, kanban UI, logging, security groups | Yes |
-| `newsassistant_website` | Scrapes news websites via crawl4ai + AI | Optional |
+| `newsassistant_website` | Website scraping pipeline: AI article discovery + extraction | Optional |
+| `newsassistant_scraper_crawl4ai` | Scraping provider: self-hosted crawl4ai server | Optional (default) |
+| `newsassistant_scraper_jina` | Scraping provider: hosted Jina Reader (r.jina.ai) | Optional |
 | `newsassistant_email` | Captures inbound email newsletters via mail alias | Optional |
 | `newsassistant_blog` | AI triage (relevant/uncertain/discard) + blog publishing | Optional |
 | `newsassistant_strategy` | Strategy Base: shared strategy model for strategy ecosystem | Optional |
@@ -43,7 +45,7 @@ cp .env.example .env
 docker compose up -d
 # Initialize the database with all modules
 docker compose run --rm odoo odoo -d newsassistant \
-  -i newsassistant,newsassistant_website,newsassistant_email,newsassistant_blog,newsassistant_strategy,newsassistant_strategy_digest,newsassistant_strategy_watch \
+  -i newsassistant,newsassistant_website,newsassistant_scraper_crawl4ai,newsassistant_email,newsassistant_blog,newsassistant_strategy,newsassistant_strategy_digest,newsassistant_strategy_watch \
   --stop-after-init
 docker compose restart odoo
 ```
@@ -64,6 +66,7 @@ After the container starts, Odoo is available at **http://localhost:8069**.
 INFOMANIAK_AI_API_KEY=your-infomaniak-key   # required — all AI calls
 PIXABAY_API_KEY=your-pixabay-key            # optional — blog header images
 CRAWL4AI_API_TOKEN=dev-token                # optional in dev — shared by Odoo and crawl4ai
+JINA_API_KEY=your-jina-key                  # optional — only for the Jina Reader provider
 ```
 
 | Variable | Required | Purpose |
@@ -72,13 +75,14 @@ CRAWL4AI_API_TOKEN=dev-token                # optional in dev — shared by Odoo
 | `POSTGRES_PASSWORD` | Yes | Postgres connection (default: `odoo`) |
 | `PIXABAY_API_KEY` | No | Fallback blog header images (also settable via Odoo Settings UI) |
 | `CRAWL4AI_API_TOKEN` | No (dev) / Yes (prod) | Token for crawl4ai auth. Docker-compose gives both Odoo and crawl4ai the same value; Odoo also falls back to this env var when the token is not set in Settings. Set a secure value in production. |
+| `JINA_API_KEY` | No | Jina Reader API key, used only when the **Jina Reader** scraping provider is selected (also settable via Odoo Settings UI). |
 
 ---
 
 ## Production Deployment
 
 Two patterns depending on whether you are setting up everything from scratch or adding
-crawl4ai to an existing Odoo server.
+a scraping provider to an existing Odoo server.
 
 ### Pattern 1: Full stack (Odoo + crawl4ai together)
 
@@ -146,13 +150,14 @@ crawl4ai.example.com {
 ```
 
 The token is set via `CRAWL4AI_API_TOKEN`. Clients must send it as a Bearer token in the
-`Authorization` header. In Odoo, set the crawl4ai endpoint URL and token in **Settings →
-News Assistant → Settings**, or directly in **Settings → Technical → System Parameters**:
+`Authorization` header. In Odoo, install `newsassistant_scraper_crawl4ai`, select **crawl4ai**
+as the *Scraping Provider* under **Settings → News Assistant → Scraping**, and set the endpoint
+URL and token there, or directly in **Settings → Technical → System Parameters**:
 
 | Key | Value |
 |---|---|
-| `newsassistant_website.crawl4ai_url` | `https://crawl4ai.example.com` |
-| `newsassistant_website.crawl4ai_api_token` | `<your-token>` |
+| `newsassistant_scraper_crawl4ai.url` | `https://crawl4ai.example.com` |
+| `newsassistant_scraper_crawl4ai.api_token` | `<your-token>` |
 
 The scraper refuses to fetch URLs that resolve to private, loopback, link-local or
 metadata addresses (SSRF protection). If you intentionally scrape intranet sources, set
@@ -172,7 +177,7 @@ All commands use native Docker / Docker Compose — no `make` needed.
 | Follow Odoo logs | `docker compose logs -f odoo` |
 | Open a shell | `docker compose exec odoo odoo shell -d newsassistant` |
 | Init modules in a fresh DB | `docker compose run --rm odoo odoo -d newsassistant -i <modules> --stop-after-init` |
-| Run all tests | `docker compose run --rm odoo odoo -d test_newsassistant_\`date +%s\` -i <modules> --test-enable --test-tags=/newsassistant,/newsassistant_website,/newsassistant_email,/newsassistant_blog,/newsassistant_strategy,/newsassistant_strategy_digest,/newsassistant_strategy_watch --workers=0 --stop-after-init` |
+| Run all tests | `docker compose run --rm odoo odoo -d test_newsassistant_\`date +%s\` -i newsassistant,newsassistant_website,newsassistant_scraper_crawl4ai,newsassistant_scraper_jina,newsassistant_email,newsassistant_blog,newsassistant_strategy,newsassistant_strategy_digest,newsassistant_strategy_watch --test-enable --test-tags=/newsassistant,/newsassistant_website,/newsassistant_scraper_crawl4ai,/newsassistant_scraper_jina,/newsassistant_email,/newsassistant_blog,/newsassistant_strategy,/newsassistant_strategy_digest,/newsassistant_strategy_watch --workers=0 --stop-after-init` |
 | Run single module tests | `docker compose run --rm odoo odoo -d test_newsassistant_\`date +%s\` -i <module> --test-enable --test-tags=/<module> --workers=0 --stop-after-init` |
 | Export translations | `docker compose exec odoo odoo -d newsassistant --modules=<module> --i18n-export=/tmp/<module>.pot --stop-after-init` |
 | Send test email | `python scripts/sendmail.py test@example.ch newsassistant` |
@@ -182,7 +187,7 @@ All commands use native Docker / Docker Compose — no `make` needed.
 ```bash
 docker compose down
 docker compose exec postgres psql -U odoo -d postgres -c 'DROP DATABASE IF EXISTS "newsassistant";'
-docker compose run --rm odoo odoo -d newsassistant -i newsassistant,newsassistant_website,newsassistant_email,newsassistant_blog,newsassistant_strategy,newsassistant_strategy_digest,newsassistant_strategy_watch --stop-after-init
+docker compose run --rm odoo odoo -d newsassistant -i newsassistant,newsassistant_website,newsassistant_scraper_crawl4ai,newsassistant_email,newsassistant_blog,newsassistant_strategy,newsassistant_strategy_digest,newsassistant_strategy_watch --stop-after-init
 docker compose up -d
 ```
 

@@ -28,9 +28,9 @@ jobs:
         run: |
           docker compose run --rm odoo odoo \
             -d test_newsassistant \
-            -i newsassistant,newsassistant_website,newsassistant_email,newsassistant_blog,newsassistant_strategy,newsassistant_strategy_digest,newsassistant_strategy_watch \
+            -i newsassistant,newsassistant_website,newsassistant_scraper_crawl4ai,newsassistant_scraper_jina,newsassistant_email,newsassistant_blog,newsassistant_strategy,newsassistant_strategy_digest,newsassistant_strategy_watch \
             --test-enable \
-            --test-tags=/newsassistant,/newsassistant_website,/newsassistant_email,/newsassistant_blog,/newsassistant_strategy,/newsassistant_strategy_digest,/newsassistant_strategy_watch \
+            --test-tags=/newsassistant,/newsassistant_website,/newsassistant_scraper_crawl4ai,/newsassistant_scraper_jina,/newsassistant_email,/newsassistant_blog,/newsassistant_strategy,/newsassistant_strategy_digest,/newsassistant_strategy_watch \
             --workers=0 --stop-after-init
 
       - name: Show logs on failure

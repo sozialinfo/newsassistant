@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **Pluggable scraping providers**: website page fetching is now provider-based.
+  `newsassistant_website` holds the pipeline and a `news.scraper.provider`
+  interface; the transports live in their own modules:
+  - `newsassistant_scraper_crawl4ai` — self-hosted crawl4ai server (default)
+  - `newsassistant_scraper_jina` — hosted Jina Reader (`r.jina.ai`)
+  Install a provider module and pick it under **Settings → News Assistant →
+  Scraping**. The old `newsassistant_website.crawl4ai_*` parameters are
+  migrated to the provider namespace on install.
+
 ### Security
 
 - **Stored XSS (`newsassistant`)**: `news.snapshot.raw_content` holds untrusted
