@@ -163,6 +163,37 @@ The scraper refuses to fetch URLs that resolve to private, loopback, link-local 
 metadata addresses (SSRF protection). If you intentionally scrape intranet sources, set
 `newsassistant_website.allow_private_urls` to `True`.
 
+### Pattern 3: Behind a shared reverse proxy
+
+The base `docker-compose.yml` is portable: it only creates its own
+`newsassistant-net` and can run anywhere (including CI). If the deployment must
+join a network owned by an external reverse proxy (e.g. a shared Caddy stack
+that publishes `caddy.conf`), do **not** edit the base file — add a host-specific
+overlay instead.
+
+Copy the shipped template and adjust the network name:
+
+```bash
+cp docker-compose.override.example.yml docker-compose.override.yml
+```
+
+```yaml
+# docker-compose.override.yml  (git-ignored)
+services:
+  odoo:
+    networks:
+      - proxy        # name of the external proxy network
+
+networks:
+  proxy:
+    external: true
+```
+
+Compose merges `docker-compose.override.yml` automatically, so `docker compose up -d`
+attaches Odoo to both `newsassistant-net` and `proxy` with no extra flags. Create the
+external network once on the host (`docker network create proxy`) before starting the
+stack. Deployments without this overlay are unaffected.
+
 ---
 
 ## Common Tasks

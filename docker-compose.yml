@@ -50,10 +50,6 @@ services:
       - odoo-data:/var/lib/odoo
     networks:
       - newsassistant-net
-      # Shared reverse-proxy network served by the Caddy stack at
-      # /home/debian/shared. Exposes this container to
-      # https://newsassistant.opencode.socialcloud.ch (see caddy.conf).
-      - opencode
 
 volumes:
   postgres-data:
@@ -61,5 +57,3 @@ volumes:
 
 networks:
   newsassistant-net:
-  opencode:
-    external: true

@@ -1,0 +1,18 @@
+# Example host-specific overlay — copy to `docker-compose.override.yml`
+# (which is git-ignored) on hosts that run behind a shared reverse proxy.
+#
+# Compose automatically merges `docker-compose.override.yml` on top of
+# `docker-compose.yml` when you run `docker compose` in this directory, so no
+# command-line flags are needed. The base file stays portable and CI-clean;
+# only machines with the external proxy network should use this overlay.
+#
+# Adjust the network name to match the proxy stack that publishes this
+# deployment (see `caddy.conf` for the public hostname and container).
+services:
+  odoo:
+    networks:
+      - proxy
+
+networks:
+  proxy:
+    external: true
