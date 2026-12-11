@@ -3,7 +3,7 @@
 
 {
     "name": "News Assistant — Website",
-    "version": "18.0.3.0.0",
+    "version": "18.0.3.1.0",
     "category": "Marketing",
     "summary": "Website scraping for News Assistant",
     "description": """

@@ -293,6 +293,46 @@ class TestBlogPostHeaderImage(TransactionCase):
 
         self.assertEqual(attachment.mimetype, "image/png")
 
+    def test_header_image_with_html_filename_gets_image_mimetype(self):
+        """A crafted filename cannot make the attachment be served as HTML."""
+        article = self._create_scraped_article()
+
+        blog_post = self.env["blog.post"].create({
+            "name": "Test Post",
+            "blog_id": self.blog.id,
+            "content": "<p>Test</p>",
+        })
+
+        test_image = _create_test_image(1200, 600)
+
+        attachment = article._create_header_image_attachment(
+            image_data=test_image,
+            filename="evil.html",
+            blog_post=blog_post,
+        )
+
+        self.assertEqual(attachment.mimetype, "image/jpeg")
+        self.assertNotIn(".html", attachment.name)
+        self.assertTrue(attachment.name.endswith(".jpg"))
+
+    def test_header_image_rejects_non_image_payload(self):
+        """A non-image payload is rejected rather than attached."""
+        article = self._create_scraped_article()
+
+        blog_post = self.env["blog.post"].create({
+            "name": "Test Post",
+            "blog_id": self.blog.id,
+            "content": "<p>Test</p>",
+        })
+
+        attachment = article._create_header_image_attachment(
+            image_data=b"<html><script>alert(1)</script></html>",
+            filename="evil.html",
+            blog_post=blog_post,
+        )
+
+        self.assertIsNone(attachment)
+
     def test_set_blog_cover_properties(self):
         """Test that _set_blog_cover_properties sets correct JSON."""
         article = self._create_scraped_article()

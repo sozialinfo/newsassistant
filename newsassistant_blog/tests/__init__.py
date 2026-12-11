@@ -3,6 +3,7 @@
 
 from . import test_pixabay
 from . import test_blog_header_image
+from . import test_blog_content_sanitization
 from . import test_config_settings
 from . import test_post_init_hook
 from . import test_pipeline_stages

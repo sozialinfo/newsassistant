@@ -3,6 +3,7 @@
 
 """Image selection and validation utilities for website article header images."""
 import logging
+import re
 from io import BytesIO
 from urllib.parse import urljoin, urlparse
 
@@ -14,9 +15,51 @@ _logger = logging.getLogger(__name__)
 
 MIN_IMAGE_WIDTH = 800
 MIN_IMAGE_HEIGHT = 400
+# Hard cap on either dimension; bounds memory use on pathological inputs
+# (on top of Pillow's own decompression-bomb protection).
+MAX_IMAGE_DIMENSION = 8000
 SKIP_URL_PATTERNS = (".svg", "logo", "icon", "footer", "avatar", "sprite", "button")
 ACCEPTED_IMAGE_TYPES = ("image/jpeg", "image/png", "image/webp")
 USER_AGENT = "NewsAssistant/1.0"
+
+
+def _reencode_image(img):
+    """Re-encode a validated Pillow image to a canonical, safe format.
+
+    Returns a tuple ``(image_data, extension)``. This drops any payload appended
+    after the image data (polyglots), embedded metadata/EXIF, and the original
+    container, so the returned bytes are a plain JPEG (opaque images) or PNG
+    (images with transparency).
+
+    Returns:
+        tuple: ``(bytes, ".jpg"|".png")``, or ``(None, None)`` on failure.
+    """
+    from PIL import Image
+    try:
+        if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):
+            out = img.convert("RGBA")
+            fmt, ext = "PNG", ".png"
+            save_kwargs = {"optimize": True}
+        else:
+            out = img.convert("RGB")
+            fmt, ext = "JPEG", ".jpg"
+            save_kwargs = {"quality": 85, "optimize": True}
+        buffer = BytesIO()
+        out.save(buffer, format=fmt, **save_kwargs)
+        return buffer.getvalue(), ext
+    except Exception as e:  # pragma: no cover - defensive
+        _logger.debug("Image re-encode failed: %s", e)
+        return None, None
+
+
+def _safe_image_filename(url, ext):
+    """Derive a safe display filename (basename + canonical extension) from a URL."""
+    path = urlparse(url).path
+    base = path.rsplit("/", 1)[-1] or "header_image"
+    root = base.rsplit(".", 1)[0] if "." in base else base
+    root = re.sub(r"[^A-Za-z0-9._-]", "_", root).strip("._-") or "header_image"
+    return f"{root[:100]}{ext}"
+
 
 # Maximum number of redirects to follow when downloading an image. Each hop is
 # re-validated against the SSRF guard.
@@ -117,13 +160,24 @@ def validate_and_download_image(url, base_url=None, timeout=15, allow_private=Fa
             _logger.debug("Image rejected: too small (%dx%d) for %s", width, height, url)
             return None, None
 
-        parsed_url = urlparse(url)
-        filename = parsed_url.path.split("/")[-1] or "header_image.jpg"
-        if "?" in filename:
-            filename = filename.split("?")[0]
+        if width > MAX_IMAGE_DIMENSION or height > MAX_IMAGE_DIMENSION:
+            _logger.debug(
+                "Image rejected: dimensions too large (%dx%d) for %s", width, height, url
+            )
+            return None, None
+
+        # Re-encode to a canonical format: strips appended payloads (polyglots),
+        # metadata/EXIF and the original container, and makes the stored filename
+        # and mimetype independent of the source page.
+        image_data, ext = _reencode_image(img)
+        if not image_data:
+            _logger.debug("Image rejected: could not be normalised for %s", url)
+            return None, None
+
+        filename = _safe_image_filename(url, ext)
 
         _logger.debug("Image accepted: %dx%d from %s", width, height, url)
-        return response.content, filename
+        return image_data, filename
 
     except requests.exceptions.Timeout:
         _logger.debug("Image fetch timeout for %s", url)

@@ -464,7 +464,14 @@ class NewsSource(models.Model):
                 "model": model,
                 "temperature": temperature,
                 "system_prompt": system_prompt,
-                "user_content": user_content,
+                # Truncated before storage in news.log.entry metadata: the
+                # full content can be large (up to ~20-30k chars) and is
+                # attacker-influenced, so keep the audit trail bounded.
+                "user_content": (
+                    user_content[:1000] + "..."
+                    if len(user_content) > 1000
+                    else user_content
+                ),
             },
             "response": {
                 "content": content,

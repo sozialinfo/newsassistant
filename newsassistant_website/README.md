@@ -24,7 +24,7 @@ Requires `newsassistant` (base module).
 
 - AI-powered article URL discovery from listing pages
 - Pluggable scraping providers (crawl4ai, Jina Reader) — each in its own module
-- Header image selection with validation: landscape orientation (min 800×400 px), JPEG/PNG/WebP only
+- Header image selection with validation: landscape orientation (min 800×400 px), JPEG/PNG/WebP only; accepted images are re-encoded to a canonical format (stripping appended payloads and metadata) before storage
 - Deduplication by normalized URL — known articles are never re-fetched
 - Daily cron job for all active website sources
 - Manual "Scrape Now" button on the source form view

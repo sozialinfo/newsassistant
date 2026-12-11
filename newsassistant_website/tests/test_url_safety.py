@@ -56,12 +56,22 @@ class TestIsSafeOutboundUrl(TransactionCase):
             is_safe_outbound_url("http://10.0.0.5/", allow_private=True)
         )
 
-    def test_unresolvable_host_is_not_blocked_by_guard(self):
-        """A name that does not resolve cannot be an SSRF target; do not block."""
+    def test_unresolvable_host_is_blocked_by_guard(self):
+        """A name that cannot be resolved cannot be validated: fail closed."""
         import socket
 
         with patch(
             "odoo.addons.newsassistant_website.models.url_safety.socket.getaddrinfo",
             side_effect=socket.gaierror,
         ):
-            self.assertTrue(is_safe_outbound_url("http://does-not-exist.invalid/"))
+            self.assertFalse(is_safe_outbound_url("http://does-not-exist.invalid/"))
+
+    def test_resolver_oserror_is_blocked_by_guard(self):
+        """Other resolver failures (network down, …) must also fail closed."""
+        import socket
+
+        with patch(
+            "odoo.addons.newsassistant_website.models.url_safety.socket.getaddrinfo",
+            side_effect=socket.herror,
+        ):
+            self.assertFalse(is_safe_outbound_url("http://example.com/"))

@@ -141,6 +141,32 @@ class TestValidateAndDownloadImage(TransactionCase):
         self.assertIsNone(data)
         self.assertIsNone(filename)
 
+    @patch("odoo.addons.newsassistant_website.models.image_utils.requests.get")
+    def test_reencodes_and_strips_appended_payload(self, mock_get):
+        """A polyglot (image + appended HTML) is re-encoded to a clean image."""
+        from PIL import Image
+        img_bytes = _create_test_image_bytes(1200, 600)
+        polyglot = img_bytes + b"<script>alert(1)</script>"
+        mock_get.return_value = _make_mock_response(
+            content=polyglot, content_type="image/jpeg"
+        )
+        data, filename = validate_and_download_image("https://example.com/evil.html")
+        self.assertIsNotNone(data)
+        self.assertNotIn(b"<script>", data)
+        self.assertEqual(filename, "evil.jpg")
+        # The re-encoded bytes are still a valid image of the original size.
+        img = Image.open(BytesIO(data))
+        self.assertEqual(img.size, (1200, 600))
+
+    @patch("odoo.addons.newsassistant_website.models.image_utils.requests.get")
+    def test_rejects_oversized_dimensions(self, mock_get):
+        """Images larger than the hard dimension cap are rejected."""
+        img_bytes = _create_test_image_bytes(8001, 400)
+        mock_get.return_value = _make_mock_response(content=img_bytes)
+        data, filename = validate_and_download_image("https://example.com/huge.jpg")
+        self.assertIsNone(data)
+        self.assertIsNone(filename)
+
 
 @tagged("post_install", "-at_install")
 class TestSelectHeaderImage(TransactionCase):

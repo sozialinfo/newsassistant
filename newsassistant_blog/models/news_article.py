@@ -4,18 +4,20 @@
 import base64
 import json
 import logging
-import mimetypes
 import os
 import re
 import time
 from functools import partial
 from html import unescape
+from io import BytesIO
 from urllib.parse import urlparse
 
 import requests
+from markupsafe import escape
 
 from odoo import _, api, fields, models
 from odoo.exceptions import UserError
+from odoo.tools import html_sanitize
 from odoo.tools.json import scriptsafe as json_scriptsafe
 
 from odoo.addons.newsassistant.models.news_source import parse_ai_json
@@ -198,6 +200,23 @@ class NewsArticle(models.Model):
             "newsassistant_blog.publish_as_draft", default="True"
         )
         return str(value).strip().lower() in ("true", "1", "yes")
+
+    def _safe_publish_href(self, url):
+        """Return a publishable href, or ``""`` when the URL is not safe.
+
+        Article URLs derive from scraped listings and are therefore
+        attacker-controlled. Only absolute ``http(s)`` URLs may be embedded in a
+        published post; anything else is dropped instead of being rendered.
+        """
+        if not url:
+            return ""
+        try:
+            parsed = urlparse(url)
+        except ValueError:
+            return ""
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            return ""
+        return url
 
     def _search_pixabay(self, query):
         """Search Pixabay for images matching the query.
@@ -832,27 +851,70 @@ class NewsArticle(models.Model):
     def _create_header_image_attachment(self, image_data, filename, blog_post):
         """Create an ir.attachment for the blog post header image.
 
+        The mimetype is derived from the actual image bytes, never from the
+        (attacker-controlled) filename, so a crafted name can no longer make the
+        attachment be served as ``text/html`` from ``/web/image``. The stored
+        filename is reduced to a basename with a matching, safe extension, and
+        any non-image payload is rejected.
+
         Args:
             image_data: Binary image content.
-            filename: Original filename of the image.
+            filename: Original filename of the image (used as a display-name hint).
             blog_post: The blog.post record to attach the image to.
 
         Returns:
-            ir.attachment: The created attachment record.
+            ir.attachment: The created attachment record, or None if the payload
+                is not a supported image.
         """
-        # Determine mimetype from filename
-        mimetype, _ = mimetypes.guess_type(filename)
-        if not mimetype:
-            mimetype = "image/jpeg"  # Default fallback
+        from_format = self._detect_image_format(image_data)
+        if not from_format:
+            _logger.warning(
+                "Header image rejected (not a supported image): %s", filename
+            )
+            return None
+        ext, mimetype = from_format
 
         attachment = self.env["ir.attachment"].create({
-            "name": filename,
+            "name": self._safe_image_filename(filename, ext),
             "datas": base64.b64encode(image_data).decode("utf-8"),
             "res_model": "blog.post",
             "res_id": blog_post.id,
             "mimetype": mimetype,
         })
         return attachment
+
+    @staticmethod
+    def _detect_image_format(image_data):
+        """Return ``(extension, mimetype)`` for a supported image, else ``None``.
+
+        Uses Pillow to inspect the actual bytes, so the result cannot be spoofed
+        by the filename or Content-Type header.
+        """
+        try:
+            from PIL import Image
+        except ImportError:  # pragma: no cover - Pillow is an Odoo dependency
+            return None
+
+        formats = {
+            "JPEG": (".jpg", "image/jpeg"),
+            "PNG": (".png", "image/png"),
+            "WEBP": (".webp", "image/webp"),
+        }
+        try:
+            with Image.open(BytesIO(image_data)) as img:
+                fmt = (img.format or "").upper()
+        except Exception as e:
+            _logger.debug("Image format detection failed: %s", e)
+            return None
+        return formats.get(fmt)
+
+    @staticmethod
+    def _safe_image_filename(filename, ext):
+        """Return a safe attachment filename with the given extension."""
+        base = os.path.basename(filename or "").strip() or "header_image"
+        root = os.path.splitext(base)[0]
+        root = re.sub(r"[^A-Za-z0-9._-]", "_", root).strip("._-") or "header_image"
+        return f"{root[:100]}{ext}"
 
     def _set_blog_cover_properties(self, blog_post, attachment):
         blog_post.write({"cover_properties": json_scriptsafe.dumps({
@@ -945,7 +1007,10 @@ class NewsArticle(models.Model):
             _logger.error("Target blog error: %s", e)
             return None
 
-        # Format content with teaser and source link
+        # Format content with teaser and source link. The teaser and read_more
+        # text come from the AI (which is itself influenced by untrusted scraped
+        # content) and the URL is attacker-controlled, so treat all of them as
+        # plain text and rebuild the markup ourselves.
         domain = urlparse(self.url).netloc if self.url else ""
         # Use AI-generated link text if available, else English fallback
         if not read_more:
@@ -955,12 +1020,20 @@ class NewsArticle(models.Model):
         if domain and "{domain}" in read_more:
             read_more = read_more.replace("{domain}", domain)
 
-        content = f"""
-<p>{teaser}</p>
-<p><a href="{self.url}" class="btn btn-primary" target="_blank" rel="noopener noreferrer">
-    {read_more}
-</a></p>
-"""
+        safe_href = self._safe_publish_href(self.url)
+        if safe_href:
+            content = (
+                f"<p>{escape(teaser)}</p>\n"
+                f'<p><a href="{escape(safe_href)}" class="btn btn-primary" '
+                f'target="_blank" rel="noopener noreferrer">{escape(read_more)}</a></p>\n'
+            )
+        else:
+            content = f"<p>{escape(teaser)}</p>\n<p>{escape(read_more)}</p>\n"
+
+        # ``blog.post.content`` is declared with ``sanitize=False`` in Odoo, so
+        # the ORM does not protect it: run the assembled HTML through the same
+        # sanitizer a sanitized field would use, as a defensive backstop.
+        content = html_sanitize(content, sanitize_attributes=True)
 
         publish_as_draft = self._get_publish_as_draft()
 
@@ -996,12 +1069,18 @@ class NewsArticle(models.Model):
                 attachment = self._create_header_image_attachment(
                     image_data, filename, post
                 )
-                self._set_blog_cover_properties(post, attachment)
-                add_entry(
-                    "info",
-                    f"Blog post header image attached ({source})",
-                    metadata={"attachment_id": attachment.id},
-                )
+                if attachment:
+                    self._set_blog_cover_properties(post, attachment)
+                    add_entry(
+                        "info",
+                        f"Blog post header image attached ({source})",
+                        metadata={"attachment_id": attachment.id},
+                    )
+                else:
+                    add_entry(
+                        "warning",
+                        f"Header image rejected ({source}): not a supported image",
+                    )
 
             return post
 

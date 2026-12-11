@@ -83,9 +83,20 @@ def is_safe_outbound_url(url, allow_private=False):
         try:
             infos = socket.getaddrinfo(host, None)
         except socket.gaierror:
-            # Cannot resolve the name right now; the downstream HTTP client
-            # would fail for the same reason, so do not block on it.
-            return True
+            # Fail closed: an unresolvable (or transiently unresolvable) name
+            # cannot be validated, so it must not be fetched. A scrape job
+            # treats this as a permanent fetch error; the next cron run /
+            # manual scrape retries it anyway.
+            _logger.warning(
+                "Blocked outbound URL to unresolvable host: %s", url
+            )
+            return False
+        except OSError:
+            # Other resolver failures (network down, …): fail closed as well.
+            _logger.warning(
+                "Blocked outbound URL after resolver failure: %s", url
+            )
+            return False
         addresses = []
         for info in infos:
             try:

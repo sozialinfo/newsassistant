@@ -49,6 +49,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   access to `news.snapshot` (matching the base module's read-only intent).
 - Inbound email bodies are capped in size and no longer trigger an external AI
   call per unknown sender domain by default (`newsassistant_email.ai_source_naming`).
+- **Stored XSS via published blog content (`newsassistant_blog`)**: the blog body
+  is assembled from AI-generated teaser/read_more text and attacker-controlled
+  article URLs, while `blog.post.content` is declared `sanitize=False` in Odoo
+  (stored and rendered unescaped). The teaser and link text are now escaped as
+  plain text, the source URL is only linked when it is an absolute `http(s)` URL,
+  and the assembled HTML is passed through Odoo's `html_sanitize` as a backstop.
+- **Image mimetype spoofing (`newsassistant_website`, `newsassistant_blog`)**:
+  downloaded header images are re-encoded to a canonical JPEG/PNG and the
+  attachment mimetype is derived from the image bytes, never the source-controlled
+  filename, so an image URL ending in `.html` can no longer be served as
+  `text/html`; oversized dimensions are rejected.
 
 ### Changed
 

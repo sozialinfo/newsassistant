@@ -122,12 +122,31 @@ Inherits security groups from `newsassistant`:
 
 No additional record rules. Blog post access follows `website_blog` access controls.
 
+### Published content is treated as untrusted
+
+Blog bodies are assembled from AI-generated text (the teaser and link label) and
+the article URL, both of which ultimately derive from scraped or emailed
+content. Because Odoo's `blog.post.content` field is declared `sanitize=False`,
+the addon hardens the publish step itself:
+
+- the teaser and link label are escaped as plain text (any HTML the AI emits is
+  shown literally, never executed);
+- the source URL is only rendered as a link when it is an absolute `http(s)`
+  URL, and the `href` value is attribute-escaped;
+- the assembled body is passed through Odoo's `html_sanitize` as a defensive
+  backstop;
+- header images are re-encoded to a canonical JPEG/PNG and their attachment
+  mimetype is derived from the image bytes, so the filename cannot make the
+  image be served as `text/html` from `/web/image`.
+
+Enable **Publish as Draft** to add a human review step before any post goes live.
+
 ## Dependencies
 
 - `newsassistant` — base module (required)
 - `website_blog` — Odoo blog system (required)
-- `INFOMANIAK_AI_API_KEY` — environment variable (required)
-- `Pixabay API Key` — set via Settings UI (News Assistant → Configuration → Settings); stored as system parameter `newsassistant_blog.pixabay_api_key` (optional)
+- `INFOMANIAK_AI_API_KEY` — environment variable (required, or set in Settings → News Assistant → API Keys)
+- `Pixabay API Key` — set via Settings UI (News Assistant → API Keys); falls back to the `PIXABAY_API_KEY` environment variable; stored as system parameter `newsassistant_blog.pixabay_api_key` (optional)
 
 ## Testing
 

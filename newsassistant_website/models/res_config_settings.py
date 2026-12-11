@@ -28,10 +28,14 @@ class ResConfigSettings(models.TransientModel):
         string="Allow Scraping Private Networks",
         config_parameter="newsassistant_website.allow_private_urls",
         default=False,
-        help="Disabled by default: the scraper refuses to fetch URLs that "
-             "resolve to private, loopback or link-local addresses (SSRF "
-             "protection). Enable only if you intentionally scrape intranet "
-             "sources.",
+        groups="newsassistant.newsassistant_group_admin",
+        help="⚠ Security-sensitive. Disabled by default: the scraper refuses "
+             "to fetch URLs that resolve to private, loopback or link-local "
+             "addresses (SSRF protection). Enabling this disables that guard "
+             "cluster-wide and exposes the Odoo server and the internal Docker "
+             "network to SSRF via attacker-influenced URLs. Enable only if you "
+             "intentionally scrape intranet sources and the network is otherwise "
+             "segmented.",
     )
     module_newsassistant_scraper_crawl4ai = fields.Boolean(
         string="crawl4ai Provider",
