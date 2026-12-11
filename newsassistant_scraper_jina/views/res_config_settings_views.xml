@@ -7,21 +7,23 @@
         <field name="inherit_id" ref="newsassistant_website.res_config_settings_view_form_newsassistant_website"/>
         <field name="arch" type="xml">
             <xpath expr="//setting[@id='newsassistant_scraper_provider_setting']" position="after">
-                <setting string="Jina API Key"
-                         id="newsassistant_setting_jina_api_key"
-                         help="Jina Reader API key. Leave empty to use the JINA_API_KEY environment variable. A key is required for the Jina provider.">
-                    <div class="content-group">
-                        <div class="mt16" style="width: 100%;">
-                            <field name="newsassistant_jina_api_key" password="True"/>
-                        </div>
-                    </div>
-                </setting>
                 <setting string="Jina Reader URL"
                          id="newsassistant_setting_jina_reader_url"
                          help="Base URL of the Jina Reader API. Leave empty for https://r.jina.ai.">
                     <div class="content-group">
                         <div class="mt16" style="width: 100%;">
                             <field name="newsassistant_jina_reader_url"/>
+                        </div>
+                    </div>
+                </setting>
+            </xpath>
+            <xpath expr="//setting[@id='newsassistant_setting_infomaniak_api_key']" position="after">
+                <setting string="Jina API Key"
+                         id="newsassistant_setting_jina_api_key"
+                         help="Jina Reader API key. Leave empty to use the JINA_API_KEY environment variable. A key is required for the Jina provider.">
+                    <div class="content-group">
+                        <div class="mt16" style="width: 100%;">
+                            <field name="newsassistant_jina_api_key" password="True"/>
                         </div>
                     </div>
                 </setting>

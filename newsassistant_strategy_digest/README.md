@@ -124,7 +124,7 @@ Labels are created automatically during **Distill Prompt**, but can also be crea
 
 - `newsassistant` — base module (required)
 - `queue_job` — OCA background job processing (required)
-- `INFOMANIAK_AI_API_KEY` — environment variable (required)
+- `INFOMANIAK_AI_API_KEY` — environment variable (required, or set in Settings → News Assistant → API Keys)
 - `pdfminer.six` — Python package for PDF text extraction (must be installed in the Odoo container)
 
 ## Testing

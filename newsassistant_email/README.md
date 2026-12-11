@@ -58,10 +58,10 @@ full inbound pipeline. Check **News Assistant → Articles** after a few seconds
 
 ### API key
 
-This module requires the `INFOMANIAK_AI_API_KEY` environment variable to be set. Odoo
-reads the key from the process environment at runtime — no database configuration needed.
-If the variable is missing, AI-powered features (source name lookup, article extraction)
-will log an error and fall back gracefully.
+This module uses the Infomaniak AI API key. Set it under **Settings → News Assistant → API Keys**
+or via the `INFOMANIAK_AI_API_KEY` environment variable (the setting takes precedence). If neither
+is set, AI-powered features (source name lookup, article extraction) will log an error and fall
+back gracefully.
 
 ### Subscription
 
@@ -117,7 +117,7 @@ No additional record rules beyond the base module.
 
 - `newsassistant` — base module (required)
 - `mail` — Odoo mail system (required)
-- `INFOMANIAK_AI_API_KEY` — environment variable (required)
+- `INFOMANIAK_AI_API_KEY` — environment variable (required, or set in Settings → News Assistant → API Keys)
 
 ## Testing
 

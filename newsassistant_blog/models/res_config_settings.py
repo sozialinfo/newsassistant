@@ -22,6 +22,14 @@ class ResConfigSettings(models.TransientModel):
         string="Target Blog",
         help="Blog where curated articles will be published.",
     )
+    newsfeed_publish_as_draft = fields.Boolean(
+        string="Publish as Draft",
+        help="Create blog posts as drafts instead of publishing them immediately, "
+             "so they can be reviewed before going live. Enabled by default: "
+             "articles are evaluated by AI based on scraped (untrusted) content, "
+             "so a human should review before publication. When off, relevant "
+             "articles are published to the blog automatically.",
+    )
     newsfeed_pixabay_api_key = fields.Char(
         string="Pixabay API Key",
         help="API key for Pixabay image service. Used as fallback when "
@@ -65,6 +73,10 @@ class ResConfigSettings(models.TransientModel):
             except (ValueError, TypeError):
                 pass
 
+        res["newsfeed_publish_as_draft"] = ICP.get_param(
+            "newsassistant_blog.publish_as_draft", default="False"
+        ).strip().lower() in ("true", "1", "yes")
+
         res["newsfeed_pixabay_api_key"] = ICP.get_param(
             "newsassistant_blog.pixabay_api_key", default=""
         )
@@ -100,6 +112,10 @@ class ResConfigSettings(models.TransientModel):
         ICP.set_param(
             "newsassistant_blog.blog_id",
             str(self.newsfeed_blog_id.id) if self.newsfeed_blog_id else "",
+        )
+        ICP.set_param(
+            "newsassistant_blog.publish_as_draft",
+            "True" if self.newsfeed_publish_as_draft else "False",
         )
         ICP.set_param(
             "newsassistant_blog.pixabay_api_key",

@@ -3,7 +3,7 @@
 
 {
     "name": "News Assistant - Strategy Base",
-    "version": "18.0.1.3.0",
+    "version": "18.0.1.4.0",
     "category": "Productivity",
     "summary": "Shared strategy model for the News Assistant strategy ecosystem",
     "description": """

@@ -16,7 +16,7 @@ Provider* under **Settings → News Assistant → Scraping**.
 
 | Setting | Description |
 |---|---|
-| Jina API Key | Jina Reader API key. When empty, the `JINA_API_KEY` environment variable is used. A key is required. |
+| Jina API Key | Jina Reader API key, set under **Settings → News Assistant → API Keys**. When empty, the `JINA_API_KEY` environment variable is used. A key is required. |
 | Jina Reader URL | Base URL of the Jina Reader API. Leave empty for `https://r.jina.ai`. |
 
 You can also provide the key through the environment:

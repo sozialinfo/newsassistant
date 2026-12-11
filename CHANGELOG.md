@@ -9,6 +9,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- **API Keys in Settings** (`newsassistant`): a consolidated **Settings → News
+  Assistant → API Keys** block to configure provider credentials in the UI.
+  - **Infomaniak AI API Key** (new) — previously environment-only; now settable
+    in Settings as `newsassistant.infomaniak_ai_api_key`.
+  - **Pixabay**, **Jina** and **crawl4ai** keys are gathered into the same block
+    (contributed by their own addons when installed).
+  - Settings take precedence over the matching environment variable
+    (`INFOMANIAK_AI_API_KEY`, `PIXABAY_API_KEY`, `JINA_API_KEY`,
+    `CRAWL4AI_API_TOKEN`), which is used as a fallback.
+  - `newsassistant_blog`: the Pixabay API key now falls back to the
+    `PIXABAY_API_KEY` environment variable (previously ignored).
 - **Pluggable scraping providers**: website page fetching is now provider-based.
   `newsassistant_website` holds the pipeline and a `news.scraper.provider`
   interface; the transports live in their own modules:
@@ -17,6 +28,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   Install a provider module and pick it under **Settings → News Assistant →
   Scraping**. The old `newsassistant_website.crawl4ai_*` parameters are
   migrated to the provider namespace on install.
+- **Draft publishing gate** (`newsassistant_blog`): a new **Publish as Draft**
+  setting creates blog posts as drafts (`is_published = False`) for review
+  instead of publishing them immediately. Off by default (auto-publish).
 
 ### Security
 

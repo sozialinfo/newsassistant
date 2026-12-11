@@ -71,6 +71,11 @@ class TestBlogPostHeaderImage(TransactionCase):
         cls.env["ir.config_parameter"].sudo().set_param(
             "newsassistant_blog.blog_id", str(cls.blog.id)
         )
+        # These tests exercise header-image handling, not the publish gate:
+        # opt out of the draft-by-default review step.
+        cls.env["ir.config_parameter"].sudo().set_param(
+            "newsassistant_blog.publish_as_draft", "False"
+        )
 
     def _create_scraped_article(self, title="Test Article", with_header_image=False):
         """Helper to create a scraped article ready for blog post creation."""

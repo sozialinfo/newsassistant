@@ -54,9 +54,17 @@ database. URLs are normalised (trailing slashes and fragments stripped) before c
 
 ## Configuration
 
+### API Keys
+
+Provider credentials are configured at **Settings → News Assistant → API Keys**:
+**Infomaniak AI API Key** (plus **Pixabay**, **Jina** and **crawl4ai** keys contributed by the
+installed addons). Each setting falls back to its environment variable
+(`INFOMANIAK_AI_API_KEY`, `PIXABAY_API_KEY`, `JINA_API_KEY`, `CRAWL4AI_API_TOKEN`) when left empty.
+
 ### Infomaniak AI Product ID
 
 The AI product ID (`103794` by default) is stored as a system parameter. Change it at
+**Settings → News Assistant → AI Configuration** or at
 **Settings → Technical → Parameters → System Parameters**, key
 `newsassistant.infomaniak_product_id`.
 
@@ -125,7 +133,7 @@ GDPR/FADP compliant). Prompts begin with `/no_think` to suppress Qwen3's thinkin
 
 - `base` — Odoo core
 - `queue_job` — OCA background job processing (v18.0.3.0.0+)
-- `INFOMANIAK_AI_API_KEY` — environment variable (required)
+- `INFOMANIAK_AI_API_KEY` — environment variable (required, or set in Settings → News Assistant → API Keys)
 
 ## Testing
 

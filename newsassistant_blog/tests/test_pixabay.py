@@ -4,6 +4,7 @@
 """Tests for Pixabay fallback image integration."""
 import base64
 import json
+import os
 from io import BytesIO
 from unittest.mock import MagicMock, patch
 
@@ -370,7 +371,8 @@ class TestPixabayApiKeyConfiguration(TransactionCase):
             "stage_id": self.env.ref("newsassistant.news_article_stage_new").id,
         })
 
-        api_key = article._get_pixabay_api_key()
+        with patch.dict(os.environ, {"PIXABAY_API_KEY": ""}):
+            api_key = article._get_pixabay_api_key()
         self.assertIsNone(api_key)
 
     def test_get_pixabay_api_key_when_set(self):
@@ -404,3 +406,33 @@ class TestPixabayApiKeyConfiguration(TransactionCase):
 
         api_key = article._get_pixabay_api_key()
         self.assertEqual(api_key, "my-api-key")
+
+    def test_get_pixabay_api_key_falls_back_to_env(self):
+        """An empty Settings value falls back to the PIXABAY_API_KEY env var."""
+        self.env["ir.config_parameter"].sudo().set_param("newsassistant_blog.pixabay_api_key", "")
+        snapshot = self._create_test_source_and_snapshot("cfg-env")
+        article = self.env["news.article"].create({
+            "title": "Test",
+            "snapshot_id": snapshot.id,
+            "url": "https://example.com/test-cfg-env",
+            "stage_id": self.env.ref("newsassistant.news_article_stage_new").id,
+        })
+
+        with patch.dict(os.environ, {"PIXABAY_API_KEY": "env-pixabay-key"}):
+            self.assertEqual(article._get_pixabay_api_key(), "env-pixabay-key")
+
+    def test_get_pixabay_api_key_settings_wins_over_env(self):
+        """A key set in Settings takes precedence over the environment."""
+        self.env["ir.config_parameter"].sudo().set_param(
+            "newsassistant_blog.pixabay_api_key", "settings-pixabay-key"
+        )
+        snapshot = self._create_test_source_and_snapshot("cfg-wins")
+        article = self.env["news.article"].create({
+            "title": "Test",
+            "snapshot_id": snapshot.id,
+            "url": "https://example.com/test-cfg-wins",
+            "stage_id": self.env.ref("newsassistant.news_article_stage_new").id,
+        })
+
+        with patch.dict(os.environ, {"PIXABAY_API_KEY": "env-pixabay-key"}):
+            self.assertEqual(article._get_pixabay_api_key(), "settings-pixabay-key")

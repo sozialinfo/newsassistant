@@ -63,7 +63,7 @@ After the container starts, Odoo is available at **http://localhost:8069**.
 
 ```ini
 # .env
-INFOMANIAK_AI_API_KEY=your-infomaniak-key   # required — all AI calls
+INFOMANIAK_AI_API_KEY=your-infomaniak-key   # required — all AI calls (or set it in Settings → News Assistant → API Keys)
 PIXABAY_API_KEY=your-pixabay-key            # optional — blog header images
 CRAWL4AI_API_TOKEN=dev-token                # optional in dev — shared by Odoo and crawl4ai
 JINA_API_KEY=your-jina-key                  # optional — only for the Jina Reader provider
@@ -71,11 +71,13 @@ JINA_API_KEY=your-jina-key                  # optional — only for the Jina Rea
 
 | Variable | Required | Purpose |
 |---|---|---|
-| `INFOMANIAK_AI_API_KEY` | Yes | AI extraction, triage, digest, strategy evaluation |
+| `INFOMANIAK_AI_API_KEY` | Yes¹ | AI extraction, triage, digest, strategy evaluation |
 | `POSTGRES_PASSWORD` | Yes | Postgres connection (default: `odoo`) |
 | `PIXABAY_API_KEY` | No | Fallback blog header images (also settable via Odoo Settings UI) |
 | `CRAWL4AI_API_TOKEN` | No (dev) / Yes (prod) | Token for crawl4ai auth. Docker-compose gives both Odoo and crawl4ai the same value; Odoo also falls back to this env var when the token is not set in Settings. Set a secure value in production. |
 | `JINA_API_KEY` | No | Jina Reader API key, used only when the **Jina Reader** scraping provider is selected (also settable via Odoo Settings UI). |
+
+¹ Or set **Infomaniak AI API Key** under **Settings → News Assistant → API Keys**. Settings take precedence over the environment variable; the environment variable is the fallback.
 
 ---
 
@@ -273,10 +275,17 @@ Go to **Strategy Digest → Configuration → Strategies**:
 2. Click **Distill Prompt** to generate labels and an AI evaluation prompt.
 3. Set the strategy state to **Active** — the hourly cron will then label new articles automatically.
 
-### Infomaniak AI Product ID
+### API Keys & Infomaniak AI Product ID
 
-Default: `103794`. Change at Settings → Technical → Parameters → System Parameters,
-key `newsassistant.infomaniak_product_id`.
+All provider credentials can be set in the Odoo UI under **Settings → News Assistant → API Keys**:
+**Infomaniak AI API Key**, **Pixabay API Key**, **Jina API Key** and **crawl4ai API Token**
+(the last two appear only when their scraping provider module is installed). Each setting takes
+precedence over its environment variable (`INFOMANIAK_AI_API_KEY`, `PIXABAY_API_KEY`,
+`JINA_API_KEY`, `CRAWL4AI_API_TOKEN`), which is used as a fallback when the setting is empty.
+
+The Infomaniak AI product ID defaults to `103794`. Change it in **Settings → News Assistant →
+AI Configuration** or at Settings → Technical → Parameters → System Parameters, key
+`newsassistant.infomaniak_product_id`.
 
 ---
 
@@ -322,10 +331,12 @@ docker compose restart odoo
 
 ### "Infomaniak AI API key not configured"
 
-**Cause:** `INFOMANIAK_AI_API_KEY` not passed to the container.
+**Cause:** Neither the **Infomaniak AI API Key** setting (Settings → News Assistant → API Keys)
+nor the `INFOMANIAK_AI_API_KEY` environment variable is set.
 
-**Fix:** Check `.env` has the key and `docker-compose.yml` passes it via `--env-file`.
-Verify with: `docker compose exec odoo env | grep INFOMANIAK`
+**Fix:** Enter the key under **Settings → News Assistant → API Keys**, or add it to `.env`
+and ensure `docker-compose.yml` passes it via `--env-file`. Verify with:
+`docker compose exec odoo env | grep INFOMANIAK`
 
 ### Source shows "Error" after scraping
 
@@ -351,7 +362,7 @@ Open the source record and read the `error_message` field. Common causes:
 
 ### Pixabay images not appearing on blog posts
 
-1. Check that the Pixabay API key is set (Settings → News Assistant → Blog Settings).
+1. Check that the Pixabay API key is set (Settings → News Assistant → API Keys, or the `PIXABAY_API_KEY` environment variable).
 2. Check the article's `header_image` field — if it is populated, Pixabay is not used (article image takes priority).
 
 ---

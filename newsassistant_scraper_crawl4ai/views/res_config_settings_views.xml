@@ -16,6 +16,8 @@
                         </div>
                     </div>
                 </setting>
+            </xpath>
+            <xpath expr="//setting[@id='newsassistant_setting_infomaniak_api_key']" position="after">
                 <setting string="crawl4ai API Token"
                          id="newsassistant_setting_crawl4ai_api_token"
                          help="Optional Bearer token for crawl4ai server authentication. Leave empty to use the CRAWL4AI_API_TOKEN environment variable.">

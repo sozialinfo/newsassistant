@@ -350,12 +350,24 @@ class NewsSource(models.Model):
     # -------------------------------------------------------------------------
 
     def _get_ai_api_key(self):
-        """Get the Infomaniak AI API key from environment."""
-        api_key = os.environ.get("INFOMANIAK_AI_API_KEY")
+        """Get the Infomaniak AI API key.
+
+        Reads the key from the News Assistant settings
+        (``newsassistant.infomaniak_ai_api_key``) and falls back to the
+        ``INFOMANIAK_AI_API_KEY`` environment variable when unset.
+        """
+        api_key = self.env["ir.config_parameter"].sudo().get_param(
+            "newsassistant.infomaniak_ai_api_key", default=""
+        )
+        if not api_key:
+            api_key = os.environ.get("INFOMANIAK_AI_API_KEY", "")
         if not api_key:
             raise ValidationError(
-                "Infomaniak AI API key not configured. "
-                "Set the INFOMANIAK_AI_API_KEY environment variable."
+                self.env._(
+                    "Infomaniak AI API key not configured. Set the Infomaniak "
+                    "AI API Key in the News Assistant settings or the "
+                    "INFOMANIAK_AI_API_KEY environment variable."
+                )
             )
         return api_key
 

@@ -149,7 +149,10 @@ class NewsArticle(models.Model):
         return blog
 
     def _get_pixabay_api_key(self):
-        """Get the Pixabay API key from system parameters.
+        """Get the Pixabay API key.
+
+        Reads the key from the News Assistant settings and falls back to the
+        ``PIXABAY_API_KEY`` environment variable when unset.
 
         Returns:
             str: The API key, or None if not configured.
@@ -157,6 +160,8 @@ class NewsArticle(models.Model):
         api_key = self.env["ir.config_parameter"].sudo().get_param(
             "newsassistant_blog.pixabay_api_key", default=""
         )
+        if not api_key:
+            api_key = os.environ.get("PIXABAY_API_KEY", "")
         return api_key.strip() if api_key else None
 
     def _get_pipeline_stage(self, param_key, fallback_name):
@@ -179,6 +184,20 @@ class NewsArticle(models.Model):
                 pass
         # Fallback: search by name
         return self.env["news.article.stage"].search([("name", "=", fallback_name)], limit=1)
+
+    def _get_publish_as_draft(self):
+        """Whether blog posts must be created as drafts pending human review.
+
+        Enabled by default (posts are created as drafts so a human reviews
+        them before they go live). Disable with the
+        ``newsassistant_blog.publish_as_draft`` system parameter — only do
+        this for deployments that accept publishing AI-influenced content
+        without review.
+        """
+        value = self.env["ir.config_parameter"].sudo().get_param(
+            "newsassistant_blog.publish_as_draft", default="True"
+        )
+        return str(value).strip().lower() in ("true", "1", "yes")
 
     def _search_pixabay(self, query):
         """Search Pixabay for images matching the query.
@@ -388,12 +407,7 @@ class NewsArticle(models.Model):
         Returns:
             dict with keys: content, usage, request, response, duration_ms
         """
-        api_key = os.environ.get("INFOMANIAK_AI_API_KEY")
-        if not api_key:
-            raise UserError(
-                _("Infomaniak AI API key not configured. "
-                  "Set the INFOMANIAK_AI_API_KEY environment variable.")
-            )
+        api_key = self.env["news.source"]._get_ai_api_key()
 
         product_id = self.env["ir.config_parameter"].sudo().get_param(
             "newsassistant.infomaniak_product_id", default="103794"
@@ -948,6 +962,8 @@ class NewsArticle(models.Model):
 </a></p>
 """
 
+        publish_as_draft = self._get_publish_as_draft()
+
         # Create blog post
         try:
             post = self.env["blog.post"].create({
@@ -955,7 +971,7 @@ class NewsArticle(models.Model):
                 "blog_id": blog.id,
                 "content": content,
                 "news_article_id": self.id,
-                "is_published": True,
+                "is_published": not publish_as_draft,
             })
             add_entry(
                 "info",

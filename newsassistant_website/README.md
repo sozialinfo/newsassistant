@@ -69,7 +69,7 @@ clears the setting instead of leaving a stale reference.
 
 | Variable | Required | Description |
 |---|---|---|
-| `INFOMANIAK_AI_API_KEY` | Yes | Infomaniak AI key for URL discovery and extraction |
+| `INFOMANIAK_AI_API_KEY` | Yes | Infomaniak AI key for URL discovery and extraction (or set it in Settings → News Assistant → API Keys) |
 | `CRAWL4AI_API_TOKEN` | Provider-specific | Fallback token for the crawl4ai provider |
 | `JINA_API_KEY` | Provider-specific | Fallback key for the Jina Reader provider |
 

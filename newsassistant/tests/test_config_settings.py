@@ -97,3 +97,21 @@ class TestCoreConfigSettings(TransactionCase):
         self.env["ir.config_parameter"].sudo().set_param(
             "newsassistant.new_article_stage_id", ""
         )
+
+    def test_set_values_writes_infomaniak_api_key(self):
+        """set_values stores the Infomaniak API key in ir.config_parameter."""
+        settings = self._get_settings()
+        settings.newsassistant_infomaniak_ai_api_key = "round-trip-key"
+        settings.set_values()
+        stored = self.env["ir.config_parameter"].sudo().get_param(
+            "newsassistant.infomaniak_ai_api_key"
+        )
+        self.assertEqual(stored, "round-trip-key")
+
+    def test_create_reads_infomaniak_api_key(self):
+        """A new settings record reads the stored Infomaniak API key."""
+        self.env["ir.config_parameter"].sudo().set_param(
+            "newsassistant.infomaniak_ai_api_key", "stored-key"
+        )
+        settings = self._get_settings()
+        self.assertEqual(settings.newsassistant_infomaniak_ai_api_key, "stored-key")

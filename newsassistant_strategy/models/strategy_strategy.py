@@ -5,7 +5,6 @@ import base64
 import io
 import json
 import logging
-import os
 import re
 import time
 
@@ -45,12 +44,7 @@ class StrategyAiMixin(models.AbstractModel):
         Returns:
             dict with keys: content, usage, duration_ms
         """
-        api_key = os.environ.get("INFOMANIAK_AI_API_KEY")
-        if not api_key:
-            raise UserError(
-                _("Infomaniak AI API key not configured. "
-                  "Set the INFOMANIAK_AI_API_KEY environment variable.")
-            )
+        api_key = self.env["news.source"]._get_ai_api_key()
 
         product_id = self.env["ir.config_parameter"].sudo().get_param(
             "newsassistant.infomaniak_product_id", default="103794"

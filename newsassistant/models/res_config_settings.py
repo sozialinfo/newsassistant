@@ -18,3 +18,11 @@ class ResConfigSettings(models.TransientModel):
         config_parameter="newsassistant.infomaniak_product_id",
         help="Infomaniak AI product ID used for AI API calls. Default: 103794.",
     )
+    newsassistant_infomaniak_ai_api_key = fields.Char(
+        string="Infomaniak AI API Key",
+        config_parameter="newsassistant.infomaniak_ai_api_key",
+        help="Infomaniak AI Services API key used for all AI calls (article "
+             "extraction, triage, digest, strategy evaluation). When left empty "
+             "the INFOMANIAK_AI_API_KEY environment variable is used. Obtain at "
+             "https://manager.infomaniak.com/v3/products/ai-services.",
+    )

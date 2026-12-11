@@ -2,6 +2,10 @@
 # License LGPL-3.0 or later (http://www.gnu.org/licenses/lgpl.html)
 
 """Tests for news.source model."""
+import os
+from unittest.mock import patch
+
+from odoo.exceptions import ValidationError
 from odoo.tests.common import TransactionCase, tagged
 
 
@@ -166,3 +170,41 @@ class TestNewsSource(TransactionCase):
         action = self.source.action_view_jobs()
         self.assertEqual(action["type"], "ir.actions.act_window")
         self.assertEqual(action["res_model"], "queue.job")
+
+
+@tagged("post_install", "-at_install")
+class TestInfomaniakApiKeyResolution(TransactionCase):
+    """_get_ai_api_key resolves Settings first, then the environment."""
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.source = cls.env["news.source"].create({
+            "name": "API Key Source",
+            "source_type": "website",
+            "url": "https://api-key.example.com/news",
+        })
+
+    def _set_key_param(self, value):
+        self.env["ir.config_parameter"].sudo().set_param(
+            "newsassistant.infomaniak_ai_api_key", value
+        )
+
+    def test_api_key_from_settings_wins_over_env(self):
+        """A key set in Settings takes precedence over the environment."""
+        self._set_key_param("settings-key")
+        with patch.dict(os.environ, {"INFOMANIAK_AI_API_KEY": "env-key"}):
+            self.assertEqual(self.source._get_ai_api_key(), "settings-key")
+
+    def test_api_key_falls_back_to_env(self):
+        """An empty Settings value falls back to the environment variable."""
+        self._set_key_param("")
+        with patch.dict(os.environ, {"INFOMANIAK_AI_API_KEY": "env-key"}):
+            self.assertEqual(self.source._get_ai_api_key(), "env-key")
+
+    def test_api_key_missing_raises(self):
+        """Neither Settings nor environment set raises ValidationError."""
+        self._set_key_param("")
+        with patch.dict(os.environ, {"INFOMANIAK_AI_API_KEY": ""}):
+            with self.assertRaises(ValidationError):
+                self.source._get_ai_api_key()

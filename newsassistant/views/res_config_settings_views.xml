@@ -22,6 +22,20 @@
                             <field name="newsassistant_infomaniak_product_id"/>
                         </setting>
                     </block>
+                    <block title="API Keys" name="newsassistant_api_keys_setting">
+                        <setting string="Infomaniak AI API Key"
+                                 id="newsassistant_setting_infomaniak_api_key"
+                                 help="Infomaniak AI Services API key used for all AI calls. Leave empty to use the INFOMANIAK_AI_API_KEY environment variable.">
+                            <div class="content-group">
+                                <div class="mt16" style="width: 100%;">
+                                    <field name="newsassistant_infomaniak_ai_api_key" password="True"/>
+                                </div>
+                                <div class="mt8 text-muted small">
+                                    <p>Get your API key at <a href="https://manager.infomaniak.com/v3/products/ai-services" target="_blank">manager.infomaniak.com</a></p>
+                                </div>
+                            </div>
+                        </setting>
+                    </block>
                 </app>
             </xpath>
         </field>

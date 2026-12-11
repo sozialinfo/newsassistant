@@ -51,10 +51,13 @@ Go to **News Assistant → Configuration → Settings**:
 | Content Strategy | Free-text prompt defining what counts as relevant, uncertain, or to be discarded. The AI uses this as its evaluation criteria. |
 | Teaser Prompt | Instructions for the AI on teaser style, tone, and length. |
 | Target Blog | The Odoo blog where relevant articles will be published. |
-| Pixabay API Key | Optional. Used to search for a header image when the article has none. |
+| Publish as Draft | When enabled, relevant articles are created as draft blog posts for review instead of being published immediately. |
 | Shortlist Stage | Kanban stage to move relevant articles to (pending human review before publish). |
 | Published Stage | Kanban stage for auto-published articles. |
 | Discard Stage | Kanban stage for discarded articles. |
+
+The **Pixabay API Key** is configured under **Settings → News Assistant → API Keys** (it also
+falls back to the `PIXABAY_API_KEY` environment variable).
 
 **Content Strategy** and **Target Blog** must be set before the digest pipeline will produce blog
 posts. If either is missing, articles are left unprocessed and a warning is logged.
@@ -72,7 +75,7 @@ posts. If either is missing, articles are left unprocessed and a warning is logg
    > a press release with no editorial content.
 
 3. Set **Target Blog** to the blog where posts should be published.
-4. Optionally set a **Teaser Prompt** and a **Pixabay API Key**.
+4. Optionally set a **Teaser Prompt** and a **Pixabay API Key** (the key lives under **API Keys**).
 
 ### Run the digest
 

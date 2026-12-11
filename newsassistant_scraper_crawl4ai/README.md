@@ -23,7 +23,7 @@ Then choose **crawl4ai** as the *Scraping Provider* under
 | Setting | Description |
 |---|---|
 | crawl4ai Server URL | URL of the crawl4ai REST server. Default: `http://crawl4ai:11235` |
-| crawl4ai API Token | Optional Bearer token. When empty, the `CRAWL4AI_API_TOKEN` environment variable is used. |
+| crawl4ai API Token | Optional Bearer token, set under **Settings → News Assistant → API Keys**. When empty, the `CRAWL4AI_API_TOKEN` environment variable is used. |
 
 The crawl4ai service is provided by the project's `docker-compose.yml`. The
 same `CRAWL4AI_API_TOKEN` value must be shared by the Odoo and crawl4ai

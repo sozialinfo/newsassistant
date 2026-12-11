@@ -5,5 +5,9 @@
             <field name="key">newsassistant.infomaniak_product_id</field>
             <field name="value">103794</field>
         </record>
+        <record id="config_param_infomaniak_ai_api_key" model="ir.config_parameter">
+            <field name="key">newsassistant.infomaniak_ai_api_key</field>
+            <field name="value"></field>
+        </record>
     </data>
 </odoo>
