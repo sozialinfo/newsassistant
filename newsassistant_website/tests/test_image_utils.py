@@ -61,16 +61,16 @@ class TestShouldSkipImageUrl(TransactionCase):
 class TestValidateAndDownloadImage(TransactionCase):
     """Tests for validate_and_download_image()."""
 
-    @classmethod
-    def setUpClass(cls):
-        super().setUpClass()
+    def setUp(self):
+        super().setUp()
         # Stub the SSRF guard (DNS resolution) so these tests stay hermetic.
-        cls.enterClassContext(
-            patch(
-                "odoo.addons.newsassistant_website.models.image_utils.is_safe_outbound_url",
-                return_value=True,
-            )
+        # (enterClassContext is Odoo 17+; use an instance cleanup instead.)
+        _safety_patcher = patch(
+            "odoo.addons.newsassistant_website.models.image_utils.is_safe_outbound_url",
+            return_value=True,
         )
+        _safety_patcher.start()
+        self.addCleanup(_safety_patcher.stop)
 
     def test_rejects_private_url(self):
         """The SSRF guard blocks private targets before any request is made."""
@@ -172,15 +172,14 @@ class TestValidateAndDownloadImage(TransactionCase):
 class TestSelectHeaderImage(TransactionCase):
     """Tests for select_header_image()."""
 
-    @classmethod
-    def setUpClass(cls):
-        super().setUpClass()
-        cls.enterClassContext(
-            patch(
-                "odoo.addons.newsassistant_website.models.image_utils.is_safe_outbound_url",
-                return_value=True,
-            )
+    def setUp(self):
+        super().setUp()
+        _safety_patcher = patch(
+            "odoo.addons.newsassistant_website.models.image_utils.is_safe_outbound_url",
+            return_value=True,
         )
+        _safety_patcher.start()
+        self.addCleanup(_safety_patcher.stop)
 
     def test_returns_none_for_empty_dict(self):
         """Empty images dict returns None, None."""

@@ -67,16 +67,20 @@ class TestSnapshotExtraction(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        # AI is mocked via requests.post; a dummy key satisfies the env guard.
-        cls.enterClassContext(
-            patch.dict(os.environ, {"INFOMANIAK_AI_API_KEY": "test-key"})
-        )
         cls.env = cls.env(context=dict(cls.env.context, queue_job__no_delay=True))
         cls.source = cls.env["news.source"].create({
             "name": "Test Source",
             "source_type": "website",
             "url": "https://example.com/news",
         })
+
+    def setUp(self):
+        super().setUp()
+        # AI is mocked via requests.post; a dummy key satisfies the env guard.
+        # (enterClassContext is Odoo 17+; use an instance cleanup instead.)
+        env_patcher = patch.dict(os.environ, {"INFOMANIAK_AI_API_KEY": "test-key"})
+        env_patcher.start()
+        self.addCleanup(env_patcher.stop)
 
     def _create_snapshot(self, content=None):
         """Helper: create a snapshot without triggering extraction job."""

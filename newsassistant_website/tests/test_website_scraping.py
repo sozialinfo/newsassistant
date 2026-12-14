@@ -129,22 +129,26 @@ class TestWebsiteDiscoverArticles(TransactionCase):
     @classmethod
     def setUpClass(cls):
         super().setUpClass()
-        # AI is mocked via requests.post; a dummy key satisfies the env guard.
-        cls.enterClassContext(
-            patch.dict(os.environ, {"INFOMANIAK_AI_API_KEY": "test-key"})
-        )
-        # Stub the outbound URL guard (DNS) so discovery tests stay hermetic.
-        cls.enterClassContext(
-            patch(
-                "odoo.addons.newsassistant_website.models.news_source_website.is_safe_outbound_url",
-                return_value=True,
-            )
-        )
         cls.source = cls.env["news.source"].create({
             "name": "Test Source",
             "source_type": "website",
             "url": "https://example.com/news",
         })
+
+    def setUp(self):
+        super().setUp()
+        # AI is mocked via requests.post; a dummy key satisfies the env guard.
+        # (enterClassContext is Odoo 17+; use instance cleanups instead.)
+        env_patcher = patch.dict(os.environ, {"INFOMANIAK_AI_API_KEY": "test-key"})
+        env_patcher.start()
+        self.addCleanup(env_patcher.stop)
+        # Stub the outbound URL guard (DNS) so discovery tests stay hermetic.
+        safety_patcher = patch(
+            "odoo.addons.newsassistant_website.models.news_source_website.is_safe_outbound_url",
+            return_value=True,
+        )
+        safety_patcher.start()
+        self.addCleanup(safety_patcher.stop)
 
     @patch("odoo.addons.newsassistant.models.news_source.requests.post")
     def test_discover_articles_enqueues_fetch_jobs(self, mock_ai):
