@@ -12,19 +12,15 @@ export class StrategyWatchField extends BooleanFavoriteField {
     }
 }
 
-// Odoo 16's boolean_favorite template hardcodes "Add/Remove from Favorites",
-// and its extractProps receives no dynamicInfo argument, so use a dedicated
-// template that renders the strategy-specific label.
+// Odoo 16 registers field components as classes (with statics), not descriptor
+// objects, and its boolean_favorite template hardcodes the "Favorites" wording,
+// so use a dedicated template that renders the strategy-specific label.
 StrategyWatchField.template = "newsassistant_strategy_watch.StrategyWatchField";
+StrategyWatchField.displayName = _t("Strategy Watch");
+StrategyWatchField.supportedTypes = ["boolean"];
+StrategyWatchField.isEmpty = () => false;
+StrategyWatchField.extractProps = ({ attrs }) => ({
+    noLabel: Boolean(attrs.nolabel),
+});
 
-export const strategyWatchField = {
-    component: StrategyWatchField,
-    displayName: _t("Strategy Watch"),
-    supportedTypes: ["boolean"],
-    isEmpty: () => false,
-    extractProps: ({ attrs }) => ({
-        noLabel: Boolean(attrs.nolabel),
-    }),
-};
-
-registry.category("fields").add("strategy_watch", strategyWatchField);
+registry.category("fields").add("strategy_watch", StrategyWatchField);
