@@ -226,7 +226,7 @@ class NewsSource(models.Model):
         self.env.cr.execute("""
             SELECT DISTINCT (elem.value)::int AS source_id
             FROM queue_job,
-                 jsonb_array_elements((records#>>'{}')::jsonb->'ids') AS elem
+                 jsonb_array_elements(records::jsonb->'ids') AS elem
             WHERE state = 'started'
               AND channel = 'root.newsassistant'
               AND model_name = 'news.source'
