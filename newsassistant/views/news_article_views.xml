@@ -7,7 +7,7 @@
         <field name="arch" type="xml">
             <kanban default_group_by="stage_id" class="o_kanban_small_column">
                 <templates>
-                    <t t-name="card">
+                    <t t-name="kanban-box">
                         <!-- Top row: image left, source/date right, both top-aligned -->
                         <div class="d-flex align-items-start gap-2 mb-2">
                             <field name="header_image" widget="image"
