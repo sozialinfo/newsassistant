@@ -132,7 +132,7 @@ GDPR/FADP compliant). Prompts begin with `/no_think` to suppress Qwen3's thinkin
 ## Dependencies
 
 - `base` — Odoo core
-- `queue_job` — OCA background job processing (v18.0.3.0.0+)
+- `queue_job` — OCA background job processing (v16.0.3.0.0+)
 - `INFOMANIAK_AI_API_KEY` — environment variable (required, or set in Settings → News Assistant → API Keys)
 
 ## Testing

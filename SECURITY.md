@@ -59,5 +59,6 @@ only) deliberately disables the guard for intranet-scraping deployments.
 
 ## Supported versions
 
-The `18.0` branch is the actively supported line. Security fixes are applied
-there; backports to older tags are at our discretion.
+The `18.0` branch is the primary line. The `16.0` branch is maintained in
+parallel as a backport of the suite; security fixes are applied to both.
+Backports to older tags are at our discretion.

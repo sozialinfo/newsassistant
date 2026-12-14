@@ -81,6 +81,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   but could not be found` because the base compose file joined a network that
   only exists on the production host. CI now uses a portable compose file.
 
+## [16.0] - 2026-12-14
+
+Backport of the addon suite to Odoo 16.0 — branch `16.0`.
+
+### Changed
+
+- Retargeted the stack to Odoo 16.0: `odoo:16.0` image, the OCA `queue_job`
+  submodule on its `16.0` branch, and CI on the `16.0` branch.
+- Converted the view XML to Odoo 16 syntax: `<list>` → `<tree>`, the `list`
+  view type → `tree`, and inline `invisible`/`required` expressions →
+  `attrs` domains.
+- Adapted module hooks to the Odoo 16 `(cr, registry)` signature.
+- Adapted the `queue_job` readers to 16.0, where `queue.job.records` is a text
+  column rather than `jsonb`.
+- Replaced the 18-only `self.env._()` translation call and restored the
+  `order` argument of `_read_group_stage_ids`.
+- Used the `kanban-box` kanban template name and set `numbercall=-1` on the
+  crons (both still significant on 16).
+- Ported the strategy-watch OWL field to 16's `BooleanFavoriteField`.
+
 ## [1.0.0] - 2026-12-04
 
 First public release.

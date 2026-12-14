@@ -1,6 +1,6 @@
 # News Assistant - Strategy Base
 
-**Version:** 18.0.1.2.0  
+**Version:** 16.0.1.2.0  
 **License:** LGPL-3
 
 Base module providing the shared `strategy.strategy` model plus unified strategy evaluation infrastructure.
