@@ -27,7 +27,7 @@ services:
       - newsassistant-net
 
   odoo:
-    image: odoo:18.0
+    image: odoo:16.0
     container_name: odoo-newsassistant
     restart: unless-stopped
     depends_on:

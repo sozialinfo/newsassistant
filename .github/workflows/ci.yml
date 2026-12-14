@@ -2,9 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [18.0]
+    branches: [16.0]
   pull_request:
-    branches: [18.0]
+    branches: [16.0]
 
 jobs:
   odoo-tests:
