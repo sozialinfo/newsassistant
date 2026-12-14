@@ -72,7 +72,7 @@
                                     <button name="action_view_metadata" type="object"
                                             string="View Metadata" icon="fa-code"
                                             attrs="{'invisible': [('metadata','=',False)]}"/>
-                                    <field name="metadata" column_invisible="True"/>
+                                    <field name="metadata" invisible="1"/>
                                 </tree>
                             </field>
                         </page>

@@ -21,7 +21,7 @@
                        decoration-danger="state == 'error'"/>
                 <field name="last_scrape_date"/>
                 <field name="article_count"/>
-                <field name="active" column_invisible="True"/>
+                <field name="active" invisible="1"/>
             </tree>
         </field>
     </record>
