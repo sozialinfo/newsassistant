@@ -33,7 +33,6 @@
     <!-- Stage Action -->
     <record id="news_article_stage_action" model="ir.actions.act_window">
         <field name="name">Article Stages</field>
-        <field name="path">article-stages</field>
         <field name="res_model">news.article.stage</field>
         <field name="view_mode">tree,form</field>
         <field name="help" type="html">

@@ -152,7 +152,6 @@
     <!-- Log Action -->
     <record id="news_log_action" model="ir.actions.act_window">
         <field name="name">Logs</field>
-        <field name="path">logs</field>
         <field name="res_model">news.log</field>
         <field name="view_mode">tree,form</field>
         <field name="search_view_id" ref="news_log_view_search"/>
