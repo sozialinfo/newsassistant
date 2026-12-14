@@ -34,6 +34,7 @@
     "assets": {
         "web.assets_backend": [
             "newsassistant_strategy_watch/static/src/views/fields/strategy_watch/strategy_watch_field.js",
+            "newsassistant_strategy_watch/static/src/views/fields/strategy_watch/strategy_watch_field.xml",
         ],
     },
     "installable": True,

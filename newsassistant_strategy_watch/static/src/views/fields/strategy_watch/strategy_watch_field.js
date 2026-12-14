@@ -4,7 +4,7 @@ import { BooleanFavoriteField } from "@web/views/fields/boolean_favorite/boolean
 import { registry } from "@web/core/registry";
 import { _t } from "@web/core/l10n/translation";
 
-class StrategyWatchField extends BooleanFavoriteField {
+export class StrategyWatchField extends BooleanFavoriteField {
     get label() {
         return this.props.record.data[this.props.name]
             ? _t("Remove from Strategy Watch")
@@ -12,15 +12,18 @@ class StrategyWatchField extends BooleanFavoriteField {
     }
 }
 
+// Odoo 16's boolean_favorite template hardcodes "Add/Remove from Favorites",
+// and its extractProps receives no dynamicInfo argument, so use a dedicated
+// template that renders the strategy-specific label.
+StrategyWatchField.template = "newsassistant_strategy_watch.StrategyWatchField";
+
 export const strategyWatchField = {
     component: StrategyWatchField,
     displayName: _t("Strategy Watch"),
     supportedTypes: ["boolean"],
     isEmpty: () => false,
-    extractProps: ({ attrs }, dynamicInfo) => ({
+    extractProps: ({ attrs }) => ({
         noLabel: Boolean(attrs.nolabel),
-        autosave: true,
-        readonly: dynamicInfo.readonly,
     }),
 };
 
