@@ -11,7 +11,7 @@ from urllib.parse import urlparse, urlunparse
 import requests
 from bs4 import BeautifulSoup
 
-from odoo import fields, models
+from odoo import _, fields, models
 from odoo.exceptions import ValidationError
 
 from odoo.addons.queue_job.exception import RetryableJobError
@@ -212,11 +212,11 @@ class NewsSource(models.Model):
     def _compute_is_scraping(self):
         """Check if this source has any running scrape jobs.
 
-        Queries the queue_job model's JSONB ``records`` column directly because
+        Queries the queue_job model's ``records`` column directly because
         the OCA queue_job API does not expose a query method for filtering by
         referenced record IDs.  This is intentionally fragile — if the queue_job
         module changes its internal serialisation format, this query must be
-        updated.
+        updated.  On queue_job 16.0 ``records`` is a text column holding JSON.
         """
         if not self.ids:
             for source in self:
@@ -280,7 +280,7 @@ class NewsSource(models.Model):
     def _compute_job_count(self):
         """Count all queue jobs for this source.
 
-        Queries the queue_job model's JSONB ``records`` column directly (see
+        Queries the queue_job model's ``records`` column directly (see
         _compute_is_scraping for rationale).
         """
         counts = {}
@@ -288,7 +288,7 @@ class NewsSource(models.Model):
             self.env.cr.execute("""
                 SELECT (elem.value)::int AS source_id, COUNT(*) AS cnt
                 FROM queue_job,
-                     jsonb_array_elements((records#>>'{}')::jsonb->'ids') AS elem
+                     jsonb_array_elements(records::jsonb->'ids') AS elem
                 WHERE model_name = 'news.source'
                   AND (elem.value)::int IN %s
                 GROUP BY (elem.value)::int
@@ -304,7 +304,7 @@ class NewsSource(models.Model):
             "type": "ir.actions.act_window",
             "name": "Logs",
             "res_model": "news.log",
-            "view_mode": "list,form",
+            "view_mode": "tree,form",
             "domain": [("source_id", "=", self.id)],
             "context": {},
         }
@@ -316,7 +316,7 @@ class NewsSource(models.Model):
             "type": "ir.actions.act_window",
             "name": "Snapshots",
             "res_model": "news.snapshot",
-            "view_mode": "list,form",
+            "view_mode": "tree,form",
             "domain": [("source_id", "=", self.id)],
             "context": {},
         }
@@ -324,14 +324,14 @@ class NewsSource(models.Model):
     def action_view_jobs(self):
         """Open all queue jobs for this source.
 
-        Queries the queue_job model's JSONB ``records`` column directly (see
+        Queries the queue_job model's ``records`` column directly (see
         _compute_is_scraping for rationale).
         """
         self.ensure_one()
         self.env.cr.execute("""
             SELECT DISTINCT q.uuid
             FROM queue_job q,
-                 jsonb_array_elements((q.records#>>'{}')::jsonb->'ids') AS elem
+                 jsonb_array_elements(q.records::jsonb->'ids') AS elem
             WHERE q.model_name = 'news.source'
               AND (elem.value)::int = %s
         """, [self.id])
@@ -340,7 +340,7 @@ class NewsSource(models.Model):
             "type": "ir.actions.act_window",
             "name": "Queue Jobs",
             "res_model": "queue.job",
-            "view_mode": "list,form",
+            "view_mode": "tree,form",
             "domain": [("uuid", "in", job_uuids)],
             "context": {},
         }
@@ -363,7 +363,7 @@ class NewsSource(models.Model):
             api_key = os.environ.get("INFOMANIAK_AI_API_KEY", "")
         if not api_key:
             raise ValidationError(
-                self.env._(
+                _(
                     "Infomaniak AI API key not configured. Set the Infomaniak "
                     "AI API Key in the News Assistant settings or the "
                     "INFOMANIAK_AI_API_KEY environment variable."

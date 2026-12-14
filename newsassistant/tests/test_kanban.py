@@ -74,7 +74,7 @@ class TestKanban(TransactionCase):
     def test_read_group_stage_ids_shows_all(self):
         """Test that _read_group_stage_ids returns all stages."""
         all_stages = self.env["news.article"]._read_group_stage_ids(
-            self.env["news.article.stage"], []
+            self.env["news.article.stage"], [], None
         )
         self.assertEqual(len(all_stages), 4)
 

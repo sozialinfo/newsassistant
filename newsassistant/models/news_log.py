@@ -97,7 +97,7 @@ class NewsLog(models.Model):
             "type": "ir.actions.act_window",
             "name": "Created Articles",
             "res_model": "news.article",
-            "view_mode": "list,form",
+            "view_mode": "tree,form",
             "domain": [("id", "in", self.created_article_ids.ids)],
             "context": {"create": False},
         }

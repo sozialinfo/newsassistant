@@ -106,7 +106,7 @@ class NewsArticle(models.Model):
         return self.env["news.article.stage"].search([("name", "=", "New")], limit=1)
 
     @api.model
-    def _read_group_stage_ids(self, stages, domain):
+    def _read_group_stage_ids(self, stages, domain, order):
         """Always show all stages in kanban, even empty ones."""
         return self.env["news.article.stage"].search([])
 
@@ -119,11 +119,11 @@ class NewsArticle(models.Model):
         """Count all queue jobs for this article."""
         counts = {}
         if self.ids:
-            # records is stored as a JSONB string, so double-parse: (records#>>'{}')::jsonb
+            # ``records`` is a text column holding JSON on queue_job 16.0.
             self.env.cr.execute("""
                 SELECT (elem.value)::int AS article_id, COUNT(*) AS cnt
                 FROM queue_job,
-                     jsonb_array_elements((records#>>'{}')::jsonb->'ids') AS elem
+                     jsonb_array_elements(records::jsonb->'ids') AS elem
                 WHERE model_name = 'news.article'
                   AND (elem.value)::int IN %s
                 GROUP BY (elem.value)::int
@@ -146,11 +146,11 @@ class NewsArticle(models.Model):
     def action_view_jobs(self):
         """Open all queue jobs for this article."""
         self.ensure_one()
-        # records is stored as a JSONB string, so double-parse: (records#>>'{}')::jsonb
+        # ``records`` is a text column holding JSON on queue_job 16.0.
         self.env.cr.execute("""
             SELECT DISTINCT q.uuid
             FROM queue_job q,
-                 jsonb_array_elements((q.records#>>'{}')::jsonb->'ids') AS elem
+                 jsonb_array_elements(q.records::jsonb->'ids') AS elem
             WHERE q.model_name = 'news.article'
               AND (elem.value)::int = %s
         """, [self.id])
@@ -159,7 +159,7 @@ class NewsArticle(models.Model):
             "type": "ir.actions.act_window",
             "name": "Queue Jobs",
             "res_model": "queue.job",
-            "view_mode": "list,form",
+            "view_mode": "tree,form",
             "domain": [("uuid", "in", job_uuids)],
             "context": {},
         }
