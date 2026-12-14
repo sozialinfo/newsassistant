@@ -3,11 +3,13 @@
 
 """Install/uninstall hooks for the crawl4ai scraping provider."""
 
+from odoo import SUPERUSER_ID, api
+
 PROVIDER_CODE = "crawl4ai"
 PROVIDER_PARAM = "newsassistant_website.scraper_provider"
 
 
-def post_init_hook(env):
+def post_init_hook(cr, registry):
     """Migrate legacy crawl4ai settings and select the provider by default.
 
     Before the scraping providers were split into their own modules, the
@@ -15,6 +17,7 @@ def post_init_hook(env):
     namespace. Preserve those values on upgrade and make crawl4ai the default
     provider the first time this module is installed.
     """
+    env = api.Environment(cr, SUPERUSER_ID, {})
     ICP = env["ir.config_parameter"].sudo()
 
     legacy_url = ICP.get_param("newsassistant_website.crawl4ai_url")
@@ -29,7 +32,7 @@ def post_init_hook(env):
         ICP.set_param(PROVIDER_PARAM, PROVIDER_CODE)
 
 
-def uninstall_hook(env):
+def uninstall_hook(cr, registry):
     """Stop pointing at crawl4ai once its module is removed.
 
     The "Scraping Provider" setting is a plain ``ir.config_parameter``, which a
@@ -38,6 +41,7 @@ def uninstall_hook(env):
     of leaving a dangling reference. (Clearing removes the parameter, so the
     default is used again.)
     """
+    env = api.Environment(cr, SUPERUSER_ID, {})
     ICP = env["ir.config_parameter"].sudo()
     if ICP.get_param(PROVIDER_PARAM) == PROVIDER_CODE:
         ICP.set_param(PROVIDER_PARAM, "")

@@ -3,6 +3,8 @@
 
 import logging
 
+from odoo import SUPERUSER_ID, api
+
 _logger = logging.getLogger(__name__)
 
 
@@ -19,8 +21,9 @@ def _find_or_create_stage(env, name, sequence, fold=False):
     return stage
 
 
-def post_init_hook(env):
+def post_init_hook(cr, registry):
     """Auto-link or create standard pipeline stages and the News blog on install."""
+    env = api.Environment(cr, SUPERUSER_ID, {})
     ICP = env["ir.config_parameter"].sudo()
 
     # --- Pipeline stages ---

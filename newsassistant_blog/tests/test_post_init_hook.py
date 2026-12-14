@@ -24,7 +24,7 @@ class TestPostInitHook(TransactionCase):
         stage_published = self.env.ref("newsassistant.news_article_stage_published")
         stage_discarded = self.env.ref("newsassistant.news_article_stage_discarded")
 
-        post_init_hook(self.env)
+        post_init_hook(self.env.cr, self.env.registry)
 
         ICP = self.env["ir.config_parameter"].sudo()
         self.assertEqual(
@@ -48,7 +48,7 @@ class TestPostInitHook(TransactionCase):
             ("name", "in", ["Shortlist", "Published", "Discarded"])
         ]).unlink()
 
-        post_init_hook(self.env)
+        post_init_hook(self.env.cr, self.env.registry)
 
         ICP = self.env["ir.config_parameter"].sudo()
 
@@ -79,7 +79,7 @@ class TestPostInitHook(TransactionCase):
         self.env["blog.blog"].search([("name", "=", "News")]).unlink()
         blog = self.env["blog.blog"].create({"name": "News"})
 
-        post_init_hook(self.env)
+        post_init_hook(self.env.cr, self.env.registry)
 
         ICP = self.env["ir.config_parameter"].sudo()
         self.assertEqual(ICP.get_param("newsassistant_blog.blog_id"), str(blog.id))
@@ -90,7 +90,7 @@ class TestPostInitHook(TransactionCase):
         # Remove any existing News blog
         self.env["blog.blog"].search([("name", "=", "News")]).unlink()
 
-        post_init_hook(self.env)
+        post_init_hook(self.env.cr, self.env.registry)
 
         ICP = self.env["ir.config_parameter"].sudo()
         blog_id = ICP.get_param("newsassistant_blog.blog_id")
@@ -102,8 +102,8 @@ class TestPostInitHook(TransactionCase):
     def test_hook_does_not_duplicate_stages(self):
         """Hook called twice does not create duplicate stages."""
         self._clear_params()
-        post_init_hook(self.env)
-        post_init_hook(self.env)
+        post_init_hook(self.env.cr, self.env.registry)
+        post_init_hook(self.env.cr, self.env.registry)
 
         shortlist_count = self.env["news.article.stage"].search_count([
             ("name", "=", "Shortlist")
@@ -115,8 +115,8 @@ class TestPostInitHook(TransactionCase):
         self._clear_params()
         self.env["blog.blog"].search([("name", "=", "News")]).unlink()
 
-        post_init_hook(self.env)
-        post_init_hook(self.env)
+        post_init_hook(self.env.cr, self.env.registry)
+        post_init_hook(self.env.cr, self.env.registry)
 
         news_blog_count = self.env["blog.blog"].search_count([("name", "=", "News")])
         self.assertEqual(news_blog_count, 1)

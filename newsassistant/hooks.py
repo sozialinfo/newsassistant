@@ -3,11 +3,14 @@
 
 import logging
 
+from odoo import SUPERUSER_ID, api
+
 _logger = logging.getLogger(__name__)
 
 
-def post_init_hook(env):
+def post_init_hook(cr, registry):
     """Set the default new article stage to 'New' on install."""
+    env = api.Environment(cr, SUPERUSER_ID, {})
     stage = env["news.article.stage"].search([("name", "=", "New")], limit=1)
     if stage:
         env["ir.config_parameter"].sudo().set_param(

@@ -62,7 +62,7 @@ class TestCrawl4aiUninstallHook(TransactionCase):
 
         ICP = self.env["ir.config_parameter"].sudo()
         ICP.set_param(self.PARAM, "crawl4ai")
-        uninstall_hook(self.env)
+        uninstall_hook(self.env.cr, self.env.registry)
         self.assertFalse(ICP.get_param(self.PARAM))
 
     def test_keeps_a_different_provider(self):
@@ -70,5 +70,5 @@ class TestCrawl4aiUninstallHook(TransactionCase):
 
         ICP = self.env["ir.config_parameter"].sudo()
         ICP.set_param(self.PARAM, "jina")
-        uninstall_hook(self.env)
+        uninstall_hook(self.env.cr, self.env.registry)
         self.assertEqual(ICP.get_param(self.PARAM), "jina")
