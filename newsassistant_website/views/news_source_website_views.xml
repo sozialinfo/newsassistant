@@ -10,7 +10,7 @@
                 <button name="action_scrape_now" type="object"
                         string="Scrape Now" icon="fa-refresh"
                         groups="newsassistant.newsassistant_group_admin"
-                        invisible="source_type != 'website'"/>
+                        attrs="{'invisible': [('source_type','!=','website')]}"/>
             </xpath>
         </field>
     </record>

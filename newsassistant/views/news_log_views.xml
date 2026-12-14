@@ -5,7 +5,7 @@
         <field name="name">news.log.list</field>
         <field name="model">news.log</field>
         <field name="arch" type="xml">
-            <list>
+            <tree>
                 <field name="timestamp"/>
                 <field name="level" widget="badge"
                        decoration-success="level == 'success'"
@@ -17,7 +17,7 @@
                 <field name="message"/>
                 <field name="duration" widget="float_time"/>
                 <field name="job_id" widget="many2one_link" optional="hide"/>
-            </list>
+            </tree>
         </field>
     </record>
 
@@ -31,7 +31,7 @@
                     <div class="oe_button_box" name="button_box">
                         <button name="action_view_created_articles" type="object"
                                 class="oe_stat_button" icon="fa-newspaper-o"
-                                invisible="created_article_count == 0">
+                                attrs="{'invisible': [('created_article_count','=',0)]}">
                             <field name="created_article_count" widget="statinfo" string="Articles Created"/>
                         </button>
                     </div>
@@ -60,7 +60,7 @@
                     <notebook>
                         <page string="Detail Entries">
                             <field name="entry_ids" nolabel="1" readonly="1">
-                                <list>
+                                <tree>
                                     <field name="timestamp"/>
                                     <field name="level" widget="badge"
                                            decoration-muted="level == 'debug'"
@@ -71,9 +71,9 @@
                                     <field name="duration" widget="float_time"/>
                                     <button name="action_view_metadata" type="object"
                                             string="View Metadata" icon="fa-code"
-                                            invisible="not metadata"/>
+                                            attrs="{'invisible': [('metadata','=',False)]}"/>
                                     <field name="metadata" column_invisible="True"/>
-                                </list>
+                                </tree>
                             </field>
                         </page>
                     </notebook>
@@ -140,7 +140,7 @@
                             <field name="duration" widget="float_time"/>
                         </group>
                     </group>
-                    <group string="Metadata" invisible="not metadata">
+                    <group string="Metadata" attrs="{'invisible': [('metadata','=',False)]}">
                         <field name="metadata_pretty" nolabel="1" widget="text"
                                readonly="1" style="font-family: monospace;"/>
                     </group>
@@ -154,7 +154,7 @@
         <field name="name">Logs</field>
         <field name="path">logs</field>
         <field name="res_model">news.log</field>
-        <field name="view_mode">list,form</field>
+        <field name="view_mode">tree,form</field>
         <field name="search_view_id" ref="news_log_view_search"/>
         <field name="context">{'search_default_filter_today': 1}</field>
         <field name="help" type="html">

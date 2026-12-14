@@ -57,15 +57,15 @@
                                     type="object"
                                     class="btn btn-secondary btn-sm"
                                     style="min-width:100px"
-                                    invisible="state != 'scraped'"
+                                    attrs="{'invisible': [('state','!=','scraped')]}"
                                     title="Re-evaluate this article for strategic watch"/>
                         </div>
                     </group>
                     <group>
                         <field name="strategy_watch" widget="boolean_toggle"
-                               invisible="strategy_watch_state == 'pending'"/>
+                               attrs="{'invisible': [('strategy_watch_state','=','pending')]}"/>
                     </group>
-                    <group groups="newsassistant.newsassistant_group_admin" invisible="not strategy_watch_reasoning" string="Watch Reasoning">
+                    <group groups="newsassistant.newsassistant_group_admin" attrs="{'invisible': [('strategy_watch_reasoning','=',False)]}" string="Watch Reasoning">
                         <field name="strategy_watch_reasoning" nolabel="1" readonly="1"/>
                     </group>
                 </page>

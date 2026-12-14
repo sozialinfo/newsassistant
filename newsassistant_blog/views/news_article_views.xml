@@ -10,7 +10,7 @@
             <xpath expr="//div[@name='button_box']" position="inside">
                 <button name="action_view_blog_post" type="object"
                         class="oe_stat_button" icon="fa-rss"
-                        invisible="blog_post_count == 0"
+                        attrs="{'invisible': [('blog_post_count','=',0)]}"
                         string="Blog Post"/>
             </xpath>
 
@@ -26,11 +26,11 @@
                             <button name="action_digest_now" type="object"
                                     string="Evaluate" class="btn btn-secondary btn-sm"
                                     style="min-width:100px"
-                                    invisible="state != 'scraped'"
+                                    attrs="{'invisible': [('state','!=','scraped')]}"
                                     title="Process this article through the digest pipeline"/>
                         </div>
                     </group>
-                    <group invisible="not blog_reasoning" string="Reasoning">
+                    <group attrs="{'invisible': [('blog_reasoning','=',False)]}" string="Reasoning">
                         <field name="blog_reasoning" nolabel="1" readonly="1"/>
                     </group>
                     <group string="Teaser">
@@ -46,7 +46,7 @@
         <field name="name">Digest Selected Articles</field>
         <field name="model_id" ref="newsassistant.model_news_article"/>
         <field name="binding_model_id" ref="newsassistant.model_news_article"/>
-        <field name="binding_view_types">list</field>
+        <field name="binding_view_types">tree</field>
         <field name="state">code</field>
         <field name="code">
 if records:

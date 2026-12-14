@@ -9,7 +9,7 @@
             <!-- Add source article field to the form -->
             <xpath expr="//field[@name='blog_id']" position="after">
                 <field name="news_article_id" readonly="1"
-                       invisible="not news_article_id"/>
+                       attrs="{'invisible': [('news_article_id','=',False)]}"/>
             </xpath>
         </field>
     </record>

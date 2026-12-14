@@ -5,7 +5,7 @@
         <field name="name">Sources</field>
         <field name="path">sources</field>
         <field name="res_model">news.source</field>
-        <field name="view_mode">list,form</field>
+        <field name="view_mode">tree,form</field>
         <field name="search_view_id" ref="news_source_view_search"/>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">

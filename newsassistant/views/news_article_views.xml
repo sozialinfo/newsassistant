@@ -32,7 +32,7 @@
         <field name="name">news.article.list</field>
         <field name="model">news.article</field>
         <field name="arch" type="xml">
-            <list>
+            <tree>
                 <field name="title"/>
                 <field name="source_id"/>
                 <field name="date"/>
@@ -44,7 +44,7 @@
                 <field name="status_message" optional="hide"/>
                 <field name="stage_id"/>
                 <field name="scrape_date"/>
-            </list>
+            </tree>
         </field>
     </record>
 
@@ -65,7 +65,7 @@
                                 class="oe_stat_button"
                                 icon="fa-camera"
                                 groups="newsassistant.newsassistant_group_admin"
-                                invisible="snapshot_count == 0">
+                                attrs="{'invisible': [('snapshot_count','=',0)]}">
                             <field name="snapshot_count" widget="statinfo" string="Snapshot"/>
                         </button>
                         <button name="action_view_jobs"
@@ -78,7 +78,7 @@
                     </div>
                     <!-- Skipped article banner -->
                     <div class="alert alert-warning" role="alert"
-                         invisible="state != 'skipped'">
+                         attrs="{'invisible': [('state','!=','skipped')]}">
                         <strong>Skipped:</strong> <field name="status_message" nolabel="1" readonly="1"/>
                     </div>
                     <field name="header_image" widget="image" class="oe_avatar"
@@ -119,12 +119,12 @@
                                     <field name="last_error_date"/>
                                 </group>
                             </group>
-                            <group invisible="not status_message">
+                            <group attrs="{'invisible': [('status_message','=',False)]}">
                                 <field name="status_message" readonly="1"/>
                             </group>
                             <!-- Log entries -->
                             <field name="log_ids" nolabel="1" readonly="1">
-                                <list limit="20">
+                                <tree limit="20">
                                     <field name="timestamp"/>
                                     <field name="level" widget="badge"
                                            decoration-success="level == 'success'"
@@ -133,7 +133,7 @@
                                     <field name="message"/>
                                     <field name="duration" widget="float_time"/>
                                     <field name="job_id" widget="many2one_link" optional="hide"/>
-                                </list>
+                                </tree>
                             </field>
                         </page>
                     </notebook>
@@ -189,7 +189,7 @@
         <field name="name">Articles</field>
         <field name="path">articles</field>
         <field name="res_model">news.article</field>
-        <field name="view_mode">kanban,list,form</field>
+        <field name="view_mode">kanban,tree,form</field>
         <field name="search_view_id" ref="news_article_view_search"/>
         <field name="help" type="html">
             <p class="o_view_nocontent_smiling_face">

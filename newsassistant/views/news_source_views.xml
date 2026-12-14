@@ -5,15 +5,15 @@
         <field name="name">news.source.list</field>
         <field name="model">news.source</field>
         <field name="arch" type="xml">
-            <list>
+            <tree>
                 <field name="name"/>
                 <field name="source_type" widget="badge"
                        decoration-info="source_type == 'website'"
                        decoration-primary="source_type == 'email'"/>
                 <field name="url" widget="url" optional="show"
-                       invisible="source_type != 'website'"/>
+                       attrs="{'invisible': [('source_type','!=','website')]}"/>
                 <field name="sender_domain" optional="show"
-                       invisible="source_type != 'email'"/>
+                       attrs="{'invisible': [('source_type','!=','email')]}"/>
                 <field name="is_scraping" widget="boolean" string="Scraping"
                        decoration-info="is_scraping"/>
                 <field name="state" widget="badge"
@@ -22,7 +22,7 @@
                 <field name="last_scrape_date"/>
                 <field name="article_count"/>
                 <field name="active" column_invisible="True"/>
-            </list>
+            </tree>
         </field>
     </record>
 
@@ -64,7 +64,7 @@
                         </button>
                     </div>
                     <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger"
-                            invisible="active"/>
+                            attrs="{'invisible': [('active','=',True)]}"/>
                     <div class="oe_title">
                         <h1>
                             <field name="name" placeholder="Source Name"/>
@@ -74,11 +74,9 @@
                         <group>
                             <field name="source_type" widget="radio"/>
                             <field name="url" widget="url"
-                                   invisible="source_type != 'website'"
-                                   required="source_type == 'website'"/>
+                                   attrs="{'invisible': [('source_type','!=','website')], 'required': [('source_type','=','website')]}"/>
                             <field name="sender_domain"
-                                   invisible="source_type != 'email'"
-                                   required="source_type == 'email'"/>
+                                   attrs="{'invisible': [('source_type','!=','email')], 'required': [('source_type','=','email')]}"/>
                             <field name="active" widget="boolean_toggle"/>
                         </group>
                         <group>
@@ -88,7 +86,7 @@
                             <field name="last_scrape_date"/>
                         </group>
                     </group>
-                    <group string="Error Details" invisible="state != 'error'">
+                    <group string="Error Details" attrs="{'invisible': [('state','!=','error')]}">
                         <field name="error_message" nolabel="1" colspan="2"/>
                     </group>
 

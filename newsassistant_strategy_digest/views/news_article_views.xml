@@ -10,7 +10,7 @@
             <xpath expr="//div[hasclass('fw-bold')]" position="after">
                 <field name="strategy_label_ids" widget="many2many_tags"
                        options="{'color_field': 'color'}"
-                       invisible="not strategy_label_ids"/>
+                       attrs="{'invisible': [('strategy_label_ids','=',False)]}"/>
             </xpath>
         </field>
     </record>
@@ -63,11 +63,11 @@
                                     type="object"
                                     class="btn btn-secondary btn-sm"
                                     style="min-width:100px"
-                                    invisible="state != 'scraped'"
+                                    attrs="{'invisible': [('state','!=','scraped')]}"
                                     title="Re-evaluate this article against all active strategies"/>
                         </div>
                     </group>
-                    <group groups="newsassistant.newsassistant_group_admin" invisible="not strategy_reasoning" string="Reasoning">
+                    <group groups="newsassistant.newsassistant_group_admin" attrs="{'invisible': [('strategy_reasoning','=',False)]}" string="Reasoning">
                         <field name="strategy_reasoning" nolabel="1" readonly="1"/>
                     </group>
                     <group string="Labels">

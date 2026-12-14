@@ -5,14 +5,14 @@
         <field name="name">news.snapshot.list</field>
         <field name="model">news.snapshot</field>
         <field name="arch" type="xml">
-            <list>
+            <tree>
                 <field name="name"/>
                 <field name="source_id" widget="many2one_link"/>
                 <field name="is_listing" optional="show"/>
                 <field name="parent_id" optional="hidden"/>
                 <field name="captured_at"/>
                 <field name="article_count"/>
-            </list>
+            </tree>
         </field>
     </record>
 
@@ -38,9 +38,9 @@
                         </group>
                         <group>
                             <field name="parent_id" widget="many2one_link"
-                                   invisible="not parent_id"/>
+                                   attrs="{'invisible': [('parent_id','=',False)]}"/>
                             <field name="child_ids" widget="many2many_tags"
-                                   invisible="not child_ids"/>
+                                   attrs="{'invisible': [('child_ids','=',False)]}"/>
                         </group>
                     </group>
                     <notebook>
@@ -53,19 +53,19 @@
                                    style="font-family: monospace; white-space: pre-wrap;"/>
                         </page>
                         <page string="Child Snapshots"
-                              invisible="not is_listing">
+                              attrs="{'invisible': [('is_listing','=',False)]}">
                             <field name="child_ids" nolabel="1" readonly="1">
-                                <list>
+                                <tree>
                                     <field name="name"/>
                                     <field name="captured_at"/>
                                     <field name="article_count"/>
-                                </list>
+                                </tree>
                             </field>
                         </page>
                         <page string="Articles"
-                              invisible="is_listing">
+                              attrs="{'invisible': [('is_listing','=',True)]}">
                             <field name="article_ids" nolabel="1" readonly="1">
-                                <list>
+                                <tree>
                                     <field name="title"/>
                                     <field name="date"/>
                                     <field name="state" widget="badge"
@@ -74,7 +74,7 @@
                                            decoration-danger="state == 'error'"
                                            decoration-muted="state == 'skipped'"/>
                                     <field name="scrape_date"/>
-                                </list>
+                                </tree>
                             </field>
                         </page>
                     </notebook>
@@ -87,6 +87,6 @@
     <record id="news_snapshot_action" model="ir.actions.act_window">
         <field name="name">Snapshots</field>
         <field name="res_model">news.snapshot</field>
-        <field name="view_mode">list,form</field>
+        <field name="view_mode">tree,form</field>
     </record>
 </odoo>
