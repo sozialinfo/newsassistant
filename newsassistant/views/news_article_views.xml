@@ -59,6 +59,12 @@
                            options="{'clickable': '1'}"/>
                 </header>
                 <sheet>
+                    <!-- Group-unrestricted declaration of state: Odoo 16
+                         validates that a field used in attrs is visible to the
+                         referencing element's groups. state is otherwise only
+                         declared inside the admin-only Log page, while the
+                         skipped banner and inherited buttons reference it. -->
+                    <field name="state" invisible="1"/>
                     <div class="oe_button_box" name="button_box">
                         <button name="action_view_snapshot"
                                 type="object"
