@@ -141,6 +141,7 @@
                         </group>
                     </group>
                     <group string="Metadata" attrs="{'invisible': [('metadata','=',False)]}">
+                        <field name="metadata" invisible="1"/>
                         <field name="metadata_pretty" nolabel="1" widget="text"
                                readonly="1" style="font-family: monospace;"/>
                     </group>
