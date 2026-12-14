@@ -3,6 +3,10 @@
     <record id="mail_alias_news_snapshot" model="mail.alias">
         <field name="alias_name">newsassistant</field>
         <field name="alias_model_id" ref="newsassistant.model_news_snapshot"/>
-        <field name="alias_contact">followers</field>
+        <!-- This alias is a shared inbox with no alias_parent_thread_id, so the
+             "followers" contact restriction cannot be resolved on Odoo 16
+             (BaseModel._alias_get_error_message would bounce the message).
+             Accept mail from anyone, like a catchall inbox. -->
+        <field name="alias_contact">everyone</field>
     </record>
 </odoo>

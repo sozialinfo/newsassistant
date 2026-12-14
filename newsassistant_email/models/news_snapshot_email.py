@@ -127,10 +127,15 @@ def sanitize_email_html(html_content):
 
 
 class NewsSnapshotEmail(models.Model):
-    """Extends news.snapshot with inbound email handling via mail.alias.mixin."""
+    """Extends news.snapshot with inbound email handling via a shared mail.alias.
+
+    Odoo 16 has no ``mail.alias.mixin.optional``: the model only needs
+    ``mail.thread`` (which provides ``message_new``) plus the standalone
+    ``mail.alias`` record created in data/mail_alias_data.xml.
+    """
 
     _name = "news.snapshot"
-    _inherit = ["news.snapshot", "mail.thread", "mail.alias.mixin.optional"]
+    _inherit = ["news.snapshot", "mail.thread"]
     _description = "News Snapshot (Email)"
 
     @api.model
