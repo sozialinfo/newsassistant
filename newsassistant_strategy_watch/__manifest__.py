@@ -3,7 +3,7 @@
 
 {
     "name": "News Assistant - Strategy Watch",
-    "version": "18.0.1.2.1",
+    "version": "16.0.1.2.1",
     "category": "Productivity",
     "summary": "Strategy impact detection: flag articles with strategic watch relevance",
     "description": """

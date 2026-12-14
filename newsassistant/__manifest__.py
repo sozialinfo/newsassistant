@@ -3,7 +3,7 @@
 
 {
     "name": "News Assistant",
-    "version": "18.0.3.6.0",
+    "version": "16.0.3.6.0",
     "category": "Marketing",
     "summary": "Automated news capture and triage — base module",
     "description": """

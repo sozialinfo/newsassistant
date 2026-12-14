@@ -3,7 +3,7 @@
 
 {
     "name": "News Assistant - Strategy Digest",
-    "version": "18.0.4.1.1",
+    "version": "16.0.4.1.1",
     "category": "Productivity",
     "summary": "AI-powered strategy digest: label articles by strategic relevance and generate executive briefs",
     "author": "Verein sozialinfo.ch",
