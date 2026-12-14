@@ -4,7 +4,7 @@
 """Migrate strategy.strategy: rename column prompt → digest_prompt.
 
 The strategy base module was extracted from newsassistant_strategy_digest in
-v18.0.3.0.1. The old ``prompt`` field on strategy.strategy was renamed to
+v16.0.3.0.1. The old ``prompt`` field on strategy.strategy was renamed to
 ``digest_prompt`` to make room for the new ``watch_prompt`` field in the
 newsassistant_strategy_watch module.
 
