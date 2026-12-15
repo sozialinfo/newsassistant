@@ -3,7 +3,7 @@
 
 {
     "name": "News Assistant — Scraper: Jina Reader",
-    "version": "16.0.1.1.0",
+    "version": "16.0.1.1.1",
     "category": "Marketing",
     "summary": "Jina Reader scraping provider for News Assistant",
     "description": """

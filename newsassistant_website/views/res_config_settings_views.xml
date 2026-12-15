@@ -5,34 +5,60 @@
         <field name="model">res.config.settings</field>
         <field name="inherit_id" ref="newsassistant.res_config_settings_view_form_newsassistant"/>
         <field name="arch" type="xml">
-            <xpath expr="//app[@name='newsassistant']" position="inside">
-                <block title="Scraping" name="newsassistant_scraping_settings">
-                    <setting string="Scraping Provider"
-                             id="newsassistant_scraper_provider_setting"
-                             help="Provider used to fetch web pages. Only installed providers are listed.">
-                        <div class="content-group">
-                            <div class="mt16" style="width: 100%;">
-                                <field name="newsassistant_scraper_provider"/>
+            <!-- Odoo 16 settings markup — see the base view for why. -->
+            <xpath expr="//div[@data-key='newsassistant']" position="inside">
+                <h2>Scraping</h2>
+                <div class="row mt16 o_settings_container" name="newsassistant_scraping_settings">
+                    <div class="col-12 col-lg-6 o_setting_box" id="newsassistant_scraper_provider_setting">
+                        <div class="o_setting_right_pane">
+                            <label for="newsassistant_scraper_provider" string="Scraping Provider"/>
+                            <div class="text-muted">
+                                Provider used to fetch web pages. Only installed providers are listed.
+                            </div>
+                            <div class="content-group">
+                                <div class="mt16" style="width: 100%;">
+                                    <field name="newsassistant_scraper_provider"/>
+                                </div>
                             </div>
                         </div>
-                    </setting>
-                    <setting string="Allow Scraping Private Networks"
-                             help="Off by default. The scraper refuses to fetch URLs resolving to private, loopback or link-local addresses to prevent server-side request forgery. Enable only for intentional intranet sources.">
-                        <div class="content-group">
-                            <div class="mt16">
-                                <field name="newsassistant_allow_private_urls"/>
+                    </div>
+                    <div class="col-12 col-lg-6 o_setting_box" id="newsassistant_allow_private_urls_setting">
+                        <div class="o_setting_left_pane">
+                            <field name="newsassistant_allow_private_urls"/>
+                        </div>
+                        <div class="o_setting_right_pane">
+                            <label for="newsassistant_allow_private_urls"
+                                   string="Allow Scraping Private Networks"/>
+                            <div class="text-muted">
+                                Off by default. The scraper refuses to fetch URLs resolving to private, loopback or link-local addresses to prevent server-side request forgery. Enable only for intentional intranet sources.
                             </div>
                         </div>
-                    </setting>
-                    <setting string="crawl4ai Provider"
-                             help="Install the self-hosted crawl4ai provider. Requires a crawl4ai server.">
-                        <field name="module_newsassistant_scraper_crawl4ai"/>
-                    </setting>
-                    <setting string="Jina Reader Provider"
-                             help="Install the hosted Jina Reader (r.jina.ai) provider. Requires a Jina API key.">
-                        <field name="module_newsassistant_scraper_jina"/>
-                    </setting>
-                </block>
+                    </div>
+                    <div class="col-12 col-lg-6 o_setting_box" id="newsassistant_scraper_crawl4ai_provider_setting">
+                        <div class="o_setting_left_pane">
+                            <field name="module_newsassistant_scraper_crawl4ai"/>
+                        </div>
+                        <div class="o_setting_right_pane">
+                            <label for="module_newsassistant_scraper_crawl4ai"
+                                   string="crawl4ai Provider"/>
+                            <div class="text-muted">
+                                Install the self-hosted crawl4ai provider. Requires a crawl4ai server.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-6 o_setting_box" id="newsassistant_scraper_jina_provider_setting">
+                        <div class="o_setting_left_pane">
+                            <field name="module_newsassistant_scraper_jina"/>
+                        </div>
+                        <div class="o_setting_right_pane">
+                            <label for="module_newsassistant_scraper_jina"
+                                   string="Jina Reader Provider"/>
+                            <div class="text-muted">
+                                Install the hosted Jina Reader (r.jina.ai) provider. Requires a Jina API key.
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </xpath>
         </field>
     </record>

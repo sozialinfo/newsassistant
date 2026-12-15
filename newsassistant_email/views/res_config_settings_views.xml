@@ -5,14 +5,25 @@
         <field name="model">res.config.settings</field>
         <field name="inherit_id" ref="newsassistant.res_config_settings_view_form_newsassistant"/>
         <field name="arch" type="xml">
-            <xpath expr="//app[@name='newsassistant']" position="inside">
-                <block title="Email Capture">
-                    <setting string="Email Alias"
-                             help="Newsletters sent to this address will be captured as snapshots. Format: alias@yourdomain.com">
-                        <field name="newsassistant_email_alias_name"
-                               placeholder="newsassistant"/>
-                    </setting>
-                </block>
+            <!-- Odoo 16 settings markup — see the base view for why. -->
+            <xpath expr="//div[@data-key='newsassistant']" position="inside">
+                <h2>Email Capture</h2>
+                <div class="row mt16 o_settings_container" name="newsassistant_email_capture_setting">
+                    <div class="col-12 col-lg-6 o_setting_box" id="newsassistant_email_alias_setting">
+                        <div class="o_setting_right_pane">
+                            <label for="newsassistant_email_alias_name" string="Email Alias"/>
+                            <div class="text-muted">
+                                Newsletters sent to this address will be captured as snapshots. Format: alias@yourdomain.com
+                            </div>
+                            <div class="content-group">
+                                <div class="mt16" style="width: 100%;">
+                                    <field name="newsassistant_email_alias_name"
+                                           placeholder="newsassistant"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
             </xpath>
         </field>
     </record>

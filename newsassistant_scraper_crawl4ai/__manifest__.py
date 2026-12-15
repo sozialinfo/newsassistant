@@ -3,7 +3,7 @@
 
 {
     "name": "News Assistant — Scraper: crawl4ai",
-    "version": "16.0.1.1.0",
+    "version": "16.0.1.1.1",
     "category": "Marketing",
     "summary": "crawl4ai scraping provider for News Assistant",
     "description": """

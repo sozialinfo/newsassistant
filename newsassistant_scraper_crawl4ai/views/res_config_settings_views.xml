@@ -6,27 +6,36 @@
         <field name="model">res.config.settings</field>
         <field name="inherit_id" ref="newsassistant_website.res_config_settings_view_form_newsassistant_website"/>
         <field name="arch" type="xml">
-            <xpath expr="//setting[@id='newsassistant_scraper_provider_setting']" position="after">
-                <setting string="crawl4ai Server URL"
-                         id="newsassistant_setting_crawl4ai_url"
-                         help="URL of the self-hosted crawl4ai server used for all web page fetching. Default: http://crawl4ai:11235">
-                    <div class="content-group">
-                        <div class="mt16" style="width: 100%;">
-                            <field name="newsassistant_crawl4ai_url"/>
+            <!-- Odoo 16 settings markup — see the base view for why. -->
+            <xpath expr="//div[@id='newsassistant_scraper_provider_setting']" position="after">
+                <div class="col-12 col-lg-6 o_setting_box" id="newsassistant_setting_crawl4ai_url">
+                    <div class="o_setting_right_pane">
+                        <label for="newsassistant_crawl4ai_url" string="crawl4ai Server URL"/>
+                        <div class="text-muted">
+                            URL of the self-hosted crawl4ai server used for all web page fetching. Default: http://crawl4ai:11235
+                        </div>
+                        <div class="content-group">
+                            <div class="mt16" style="width: 100%;">
+                                <field name="newsassistant_crawl4ai_url"/>
+                            </div>
                         </div>
                     </div>
-                </setting>
+                </div>
             </xpath>
-            <xpath expr="//setting[@id='newsassistant_setting_infomaniak_api_key']" position="after">
-                <setting string="crawl4ai API Token"
-                         id="newsassistant_setting_crawl4ai_api_token"
-                         help="Optional Bearer token for crawl4ai server authentication. Leave empty to use the CRAWL4AI_API_TOKEN environment variable.">
-                    <div class="content-group">
-                        <div class="mt16" style="width: 100%;">
-                            <field name="newsassistant_crawl4ai_api_token" password="True"/>
+            <xpath expr="//div[@id='newsassistant_setting_infomaniak_api_key']" position="after">
+                <div class="col-12 col-lg-6 o_setting_box" id="newsassistant_setting_crawl4ai_api_token">
+                    <div class="o_setting_right_pane">
+                        <label for="newsassistant_crawl4ai_api_token" string="crawl4ai API Token"/>
+                        <div class="text-muted">
+                            Optional Bearer token for crawl4ai server authentication. Leave empty to use the CRAWL4AI_API_TOKEN environment variable.
+                        </div>
+                        <div class="content-group">
+                            <div class="mt16" style="width: 100%;">
+                                <field name="newsassistant_crawl4ai_api_token" password="True"/>
+                            </div>
                         </div>
                     </div>
-                </setting>
+                </div>
             </xpath>
         </field>
     </record>

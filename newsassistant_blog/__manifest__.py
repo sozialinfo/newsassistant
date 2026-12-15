@@ -3,7 +3,7 @@
 
 {
     "name": "Newsassistant Blog",
-    "version": "16.0.1.7.0",
+    "version": "16.0.1.7.1",
     "category": "Website",
     "summary": "AI-powered news curation and blog publishing",
     "description": """

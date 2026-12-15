@@ -97,6 +97,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   root div (Odoo 17+ stacks the children via CSS; 16 does not). The card also
   lacked `oe_kanban_global_click`, which Odoo 16 needs to open the form on a
   card click (Odoo 17+ defaults `can_open` to true).
+- `newsassistant` settings: the **Settings → News Assistant** page rendered
+  empty. The settings views of `newsassistant`, `newsassistant_website`,
+  `newsassistant_blog`, `newsassistant_email`,
+  `newsassistant_scraper_crawl4ai` and `newsassistant_scraper_jina` still used
+  the Odoo 17 `<app>`/`<block>`/`<setting>` markup, which Odoo 16's settings
+  renderer does not know: the app block was dropped from the compiled template,
+  so none of the settings (API keys, scraping provider, blog target, stages,
+  email alias, provider install toggles) could be reached from the UI. They are
+  now written in the Odoo 16 `div.app_settings_block` / `<h2>` /
+  `div.o_setting_box` markup, and the inter-view anchors follow
+  (`//div[@data-key='newsassistant']`, `//div[@id='…']`).
+- `newsassistant_email`: the snapshot form's chatter was missing. The view used
+  the Odoo 18 `<chatter/>` element, which Odoo 16 ignores; it is replaced by the
+  `div.oe_chatter` block holding the `mail.thread` fields.
+- `newsassistant_strategy`: `test_distill_prompt_no_sisters_raises_user_error`
+  failed in the standard full-stack test run. The test asserts the "no
+  distillation target" `UserError`, but that run installs the sister modules
+  (`strategy_digest`, `strategy_watch`), where distillation succeeds. It now
+  skips when a sister module is installed.
 
 ## [16.0] - 2026-12-14
 

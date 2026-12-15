@@ -6,8 +6,15 @@
         <field name="model">news.snapshot</field>
         <field name="inherit_id" ref="newsassistant.news_snapshot_view_form"/>
         <field name="arch" type="xml">
+            <!-- Odoo 16 has no <chatter/> element (Odoo 18 only): a chatter is a
+                 div.oe_chatter holding the mail.thread fields. This model only
+                 inherits mail.thread (no mail.activity.mixin), so activity_ids is
+                 not available. -->
             <xpath expr="//sheet" position="after">
-                <chatter/>
+                <div class="oe_chatter">
+                    <field name="message_follower_ids" groups="base.group_user"/>
+                    <field name="message_ids"/>
+                </div>
             </xpath>
         </field>
     </record>

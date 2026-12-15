@@ -118,11 +118,19 @@ class TestStrategyStrategy(TransactionCase):
             strategy._distill_gather_content()
 
     def test_distill_prompt_no_sisters_raises_user_error(self):
-        """Distill raises UserError when no sister modules are installed."""
+        """Distill raises UserError when no sister modules are installed.
+
+        The full test run installs the sister modules (strategy_digest,
+        strategy_watch), in which case distillation succeeds and there is
+        nothing to assert; only the base-only install exercises the error.
+        """
         strategy = self.StrategyStrategy.create({
             "name": "No Sisters Test",
             "description": "Has content but no distillation target.",
         })
+        if any(hasattr(strategy, m)
+               for m in ("_distill_digest_prompt", "_distill_watch_prompt")):
+            self.skipTest("A sister distillation module is installed.")
         with self.assertRaises(UserError):
             strategy._do_distill_prompt()
 

@@ -3,7 +3,7 @@
 
 {
     "name": "News Assistant — Email",
-    "version": "16.0.1.2.0",
+    "version": "16.0.1.2.1",
     "category": "Productivity",
     "summary": "Inbound email capture for News Assistant",
     "description": "Inbound email capture, alias-based snapshot creation, and AI-powered news source discovery for News Assistant.",
