@@ -80,6 +80,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - CI: `docker compose run` failed with `network opencode declared as external,
   but could not be found` because the base compose file joined a network that
   only exists on the production host. CI now uses a portable compose file.
+- `newsassistant_website` + `docker-compose.yml`: website crawling no longer
+  fails silently. `odoo` now declares `crawl4ai` in `depends_on` (with
+  `required: false`), so `docker compose up odoo` also starts the scraper, and
+  `crawl4ai` has a `/health` healthcheck. A transient fetch failure now marks
+  the source as **Error** with its message and writes a warning `news.log`,
+  instead of leaving the source looking healthy while the job retried. Because
+  `queue_job` rolls back the job's own transaction on a `RetryableJobError` and
+  forbids commits inside a job, the failure is persisted on a separate,
+  immediately committed transaction.
 
 ## [16.0] - 2026-12-14
 

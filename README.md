@@ -316,8 +316,20 @@ docker compose exec odoo odoo shell -d newsassistant --no-http \
 
 ### crawl4ai jobs fail with "HTTP 401" or "crawl4ai connection refused"
 
-**Cause:** The crawl4ai container binds to loopback only when no `CRAWL4AI_API_TOKEN`
-is set, making it unreachable from the Odoo container.
+**Cause (connection refused):** the `crawl4ai` container is not running. Its
+`restart: unless-stopped` policy keeps it down after an explicit stop, so a
+partial `docker compose up odoo` used to leave crawling broken. The source now
+turns **Error** with `Fetch failed, retry scheduled: …` while the job retries.
+
+**Fix:** start it (a full `docker compose up -d` now starts it too, thanks to the
+`odoo` → `crawl4ai` dependency):
+```bash
+docker compose up -d crawl4ai
+docker compose ps crawl4ai   # expect: Up ... (healthy)
+```
+
+**Cause (HTTP 401):** the crawl4ai container binds to loopback only when no
+`CRAWL4AI_API_TOKEN` is set, making it unreachable from the Odoo container.
 
 **Fix:** Ensure `CRAWL4AI_API_TOKEN` is set in `.env` and recreate the container:
 ```bash
