@@ -49,6 +49,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   access to `news.snapshot` (matching the base module's read-only intent).
 - Inbound email bodies are capped in size and no longer trigger an external AI
   call per unknown sender domain by default (`newsassistant_email.ai_source_naming`).
+- **Unauthenticated inbound email abuse (`newsassistant_email`)**: the mailbox
+  alias is a shared inbox that accepts mail from anyone (Odoo 16 cannot resolve
+  the `followers` restriction for an alias without a parent record), so
+  ingestion is now authorised in code rather than by the alias. By default only
+  senders whose domain matches a registered, active email source are processed;
+  mail from any other domain is bounced before a source/snapshot is created or
+  an AI job is enqueued. Auto-creating sources from unknown domains is now
+  opt-in via **Accept Mail from Unknown Senders**
+  (`newsassistant_email.allow_new_sources`), and every source is rate limited
+  (`newsassistant_email.max_messages_per_source_per_hour`, default 30) so a
+  sender — or a spoofed sender address — cannot trigger unbounded AI
+  processing.
 - **Stored XSS via published blog content (`newsassistant_blog`)**: the blog body
   is assembled from AI-generated teaser/read_more text and attacker-controlled
   article URLs, while `blog.post.content` is declared `sanitize=False` in Odoo
@@ -74,6 +86,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   network, so the base file runs anywhere (including CI). The network is now
   attached through a host-specific `docker-compose.override.yml`; see
   `docker-compose.override.example.yml` and the README.
+- Documentation aligned with the 16.0 line: `SECURITY.md` (scope and supported
+  versions) and `CONTRIBUTING.md` no longer describe the project as an Odoo 18
+  suite, and `SECURITY.md` records the per-domain rate limit's denial-of-one-
+  source behaviour and the alias bounce backscatter.
+- `newsassistant_email/README.md` rewritten for the sender policy: it documents
+  registering sources, **Accept Mail from Unknown Senders**, the rate limit and
+  the bounce-on-rejection behaviour instead of the old unconditional
+  auto-creation.
 
 ### Fixed
 
@@ -116,6 +136,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   distillation target" `UserError`, but that run installs the sister modules
   (`strategy_digest`, `strategy_watch`), where distillation succeeds. It now
   skips when a sister module is installed.
+- `newsassistant_strategy_digest`: the module had no `description` in its
+  manifest, so Odoo fell back to parsing its Markdown `README.md` as
+  reStructuredText for the Apps description, emitting 27 docutils errors. It now
+  carries a manifest description like its sister modules and the README is no
+  longer parsed.
 
 ## [16.0] - 2026-12-14
 

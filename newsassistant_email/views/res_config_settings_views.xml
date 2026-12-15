@@ -23,6 +23,32 @@
                             </div>
                         </div>
                     </div>
+                    <div class="col-12 col-lg-6 o_setting_box" id="newsassistant_email_allow_new_sources_setting">
+                        <div class="o_setting_left_pane">
+                            <field name="newsassistant_email_allow_new_sources"/>
+                        </div>
+                        <div class="o_setting_right_pane">
+                            <label for="newsassistant_email_allow_new_sources"
+                                   string="Accept Mail from Unknown Senders"/>
+                            <div class="text-muted">
+                                Off: only senders with a registered email source are processed, and everything else is bounced. On: any sender can create a source and trigger AI extraction.
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-lg-6 o_setting_box" id="newsassistant_email_max_per_source_setting">
+                        <div class="o_setting_right_pane">
+                            <label for="newsassistant_email_max_messages_per_source_per_hour"
+                                   string="Max Messages per Source per Hour"/>
+                            <div class="text-muted">
+                                Inbound rate limit per source. Bounds the AI processing a sender can trigger; set to 0 to disable.
+                            </div>
+                            <div class="content-group">
+                                <div class="mt16" style="width: 100%;">
+                                    <field name="newsassistant_email_max_messages_per_source_per_hour"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </xpath>
         </field>

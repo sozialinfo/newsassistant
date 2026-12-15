@@ -1,6 +1,6 @@
 # Contributing
 
-Thanks for your interest in News Assistant! This project is an Odoo 18 addon
+Thanks for your interest in News Assistant! This project is an Odoo 16.0 addon
 suite and follows the [Odoo Community Association (OCA)](https://odoo-community.org/)
 conventions.
 
@@ -37,7 +37,7 @@ avoids spurious failures in Odoo core HTTP tests.
 
 ## Coding standards
 
-- Follow the OCA / Odoo 18 conventions for module structure, manifests, ORM
+- Follow the OCA / Odoo 16 conventions for module structure, manifests, ORM
   usage, views, security and tests.
 - Every Python file starts with the license header:
   ```python

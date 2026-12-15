@@ -213,7 +213,7 @@ All commands use native Docker / Docker Compose — no `make` needed.
 | Run all tests | `docker compose run --rm odoo odoo -d test_newsassistant_\`date +%s\` -i newsassistant,newsassistant_website,newsassistant_scraper_crawl4ai,newsassistant_scraper_jina,newsassistant_email,newsassistant_blog,newsassistant_strategy,newsassistant_strategy_digest,newsassistant_strategy_watch --test-enable --test-tags=/newsassistant,/newsassistant_website,/newsassistant_scraper_crawl4ai,/newsassistant_scraper_jina,/newsassistant_email,/newsassistant_blog,/newsassistant_strategy,/newsassistant_strategy_digest,/newsassistant_strategy_watch --workers=0 --stop-after-init` |
 | Run single module tests | `docker compose run --rm odoo odoo -d test_newsassistant_\`date +%s\` -i <module> --test-enable --test-tags=/<module> --workers=0 --stop-after-init` |
 | Export translations | `docker compose exec odoo odoo -d newsassistant --modules=<module> --i18n-export=/tmp/<module>.pot --stop-after-init` |
-| Send test email | `python scripts/sendmail.py test@example.ch newsassistant` |
+| Send test email | `python scripts/sendmail.py editor@skos.ch newsassistant` (the sender domain must be a registered email source, or enable *Accept Mail from Unknown Senders*) |
 
 **Rebuild from scratch** (drop DB → init → start):
 
@@ -264,8 +264,19 @@ Go to **News Assistant → Configuration → Settings**:
 | Setting | Description |
 |---|---|
 | Email Alias | Alias name for the inbound address (e.g. `newsassistant` → `newsassistant@yourdomain.com`) |
+| Accept Mail from Unknown Senders | Off by default. When off, only senders whose domain matches a registered email source are processed; all other mail is bounced. |
+| Max Messages per Source per Hour | Per-source inbound rate limit (default 30; `0` disables it). |
 
 The alias requires a valid Odoo mail domain configured in Settings → Technical → Email → Outgoing.
+
+The alias is a shared inbox that accepts mail from anyone, so ingestion is authorised in
+code, not by the alias itself. By default you must **register each newsletter** as an email
+source first — create a source under **News Assistant → Sources**, set **Type** to *E-Mail* and
+fill in its **Sender Domain** (e.g. `skos.ch`). Mail from an unregistered domain is bounced.
+Enable **Accept Mail from Unknown Senders** only if you deliberately want any sender to be able
+to create a source and trigger AI extraction (this exposes the mailbox to spam and paid-API abuse).
+The per-source rate limit bounds how much processing a sender — or a spoofed sender address — can
+trigger per hour.
 
 ### Strategy digest (`newsassistant_strategy_digest`)
 

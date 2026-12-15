@@ -17,7 +17,7 @@ Include, where possible:
 
 ## Scope
 
-News Assistant is an Odoo 18 addon system. Areas of interest include, but are not
+News Assistant is an Odoo 16.0 addon system. Areas of interest include, but are not
 limited to:
 
 - credential/secret handling (`INFOMANIAK_AI_API_KEY`, Pixabay key, crawl4ai token),
@@ -42,6 +42,39 @@ host cannot reach the internal network or cloud metadata endpoints. The
 `newsassistant_website.allow_private_urls` parameter (News Assistant Admin
 only) deliberately disables the guard for intranet-scraping deployments.
 
+## Inbound email
+
+The inbound alias (`newsassistant_email`) is a shared inbox: `mail.alias` is
+configured with `alias_contact = everyone` because Odoo 16 cannot resolve the
+`followers` restriction for an alias that is not attached to a parent record.
+The alias is therefore **not** an access control. Authorisation happens in code
+(`news.snapshot._alias_get_error_message` / `message_new`):
+
+- By default only senders whose domain matches a registered, active
+  `news.source` are processed; mail from any other domain is bounced before a
+  record is created. Auto-creating sources from unknown domains is opt-in via
+  the **Accept Mail from Unknown Senders** setting
+  (`newsassistant_email.allow_new_sources`).
+- Each source is rate limited
+  (`newsassistant_email.max_messages_per_source_per_hour`, default 30) so a
+  sender — or a spoofed sender address — cannot trigger unbounded AI
+  processing. The cap counts **received messages** per source domain; the
+  article snapshots a message spawns do not consume it.
+- The stored body is capped (`MAX_INBOUND_BODY_LENGTH`) and sanitized.
+
+If a deployment must accept mail from arbitrary senders, enable the setting and
+keep the per-source rate limit low.
+
+Two properties of this design are worth knowing:
+
+- The quota is keyed on the **sender domain**, so a forged `From:` of a
+  registered domain can spend that domain's hourly budget and deny *that
+  source* for up to an hour. It cannot deny the site or escalate access.
+- Rejected mail is bounced through Odoo's `mail.alias` bounce mechanism, which
+  replies to the `From:` address — including forged ones. Rejections therefore
+  produce some backscatter; that is standard alias behaviour and is bounded by
+  the sender policy above.
+
 ## Secret handling
 
 - Secrets are supplied through environment variables or Odoo system parameters
@@ -59,6 +92,5 @@ only) deliberately disables the guard for intranet-scraping deployments.
 
 ## Supported versions
 
-The `18.0` branch is the primary line. The `16.0` branch is maintained in
-parallel as a backport of the suite; security fixes are applied to both.
-Backports to older tags are at our discretion.
+The `16.0` branch is the current line; security fixes are applied there. Older
+branches and tags receive backports at our discretion.
