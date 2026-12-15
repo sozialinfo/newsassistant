@@ -60,6 +60,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   attachment mimetype is derived from the image bytes, never the source-controlled
   filename, so an image URL ending in `.html` can no longer be served as
   `text/html`; oversized dimensions are rejected.
+- **Unauthenticated inbound email abuse (`newsassistant_email`)**: the mailbox
+  alias is a shared inbox with no parent record, so Odoo cannot resolve the
+  `followers` contact restriction for it (`_alias_get_error` returns a
+  configuration error and every message is bounced). The alias is now a
+  catch-all (`alias_contact = everyone`) and ingestion is authorised in code
+  instead: by default only senders whose domain matches a registered, active
+  email source are processed, and mail from any other domain is bounced before a
+  source/snapshot is created or an AI job is enqueued. Auto-creating sources from
+  unknown domains is now opt-in via **Accept Mail from Unknown Senders**
+  (`newsassistant_email.allow_new_sources`), and every source is rate limited
+  (`newsassistant_email.max_messages_per_source_per_hour`, default 30) so a
+  sender — or a spoofed sender address — cannot trigger unbounded AI processing.
 
 ### Changed
 
@@ -74,12 +86,30 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   network, so the base file runs anywhere (including CI). The network is now
   attached through a host-specific `docker-compose.override.yml`; see
   `docker-compose.override.example.yml` and the README.
+- `newsassistant_email/README.md` rewritten for the sender policy: it documents
+  registering sources, **Accept Mail from Unknown Senders**, the rate limit and
+  the bounce-on-rejection behaviour instead of the old unconditional
+  auto-creation. `SECURITY.md` and the README record the same policy.
 
 ### Fixed
 
 - CI: `docker compose run` failed with `network opencode declared as external,
   but could not be found` because the base compose file joined a network that
   only exists on the production host. CI now uses a portable compose file.
+- `newsassistant_website` + `docker-compose.yml`: website crawling no longer
+  fails silently. `odoo` now declares `crawl4ai` in `depends_on` (with
+  `required: false`), so `docker compose up odoo` also starts the scraper, and
+  `crawl4ai` has a `/health` healthcheck. A transient fetch failure now marks
+  the source as **Error** with its message and writes a warning `news.log`,
+  instead of leaving the source looking healthy while the job retried. Because
+  `queue_job` rolls back the job's own transaction on a `RetryableJobError` and
+  forbids commits inside a job, the failure is persisted on a separate,
+  immediately committed transaction.
+- `newsassistant_strategy_digest`: the module had no `description` in its
+  manifest, so Odoo fell back to parsing its Markdown `README.md` as
+  reStructuredText for the Apps description, emitting docutils errors. It now
+  carries a manifest description like its sister modules and the README is no
+  longer parsed.
 
 ## [1.0.0] - 2026-12-04
 

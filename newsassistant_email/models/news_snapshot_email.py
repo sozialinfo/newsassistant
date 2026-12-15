@@ -6,10 +6,13 @@ import json
 import logging
 import re
 import time
+from datetime import timedelta
 
 from bs4 import BeautifulSoup
 
 from odoo import _, api, fields, models
+from odoo.exceptions import UserError
+from odoo.addons.mail.tools.alias_error import AliasError
 from odoo.addons.newsassistant.models.news_source import parse_ai_json
 from odoo.addons.queue_job.exception import RetryableJobError
 
@@ -19,6 +22,23 @@ _logger = logging.getLogger(__name__)
 # oversized/spam messages exhausting memory or storage (the body is not the
 # only cost: it is later sent to the LLM for extraction).
 MAX_INBOUND_BODY_LENGTH = 500_000
+
+# Inbound sender policy.
+#
+# The mailbox is a shared inbox: the standalone ``mail.alias`` has no parent
+# record, so Odoo cannot resolve the ``followers`` contact restriction for it
+# (``_alias_get_error`` returns a configuration error and every message is
+# bounced). The alias is set to ``everyone`` so the shared inbox works, which
+# means the alias itself is not an access control. The gate lives in code
+# instead: by default only senders whose domain matches a registered, active
+# ``news.source`` are processed, and every source is rate limited. Without this
+# an unauthenticated sender could create sources/snapshots and trigger paid LLM
+# calls without bound.
+ALLOW_NEW_SOURCES_PARAM = "newsassistant_email.allow_new_sources"
+MAX_PER_SOURCE_PER_HOUR_PARAM = (
+    "newsassistant_email.max_messages_per_source_per_hour"
+)
+DEFAULT_MAX_MESSAGES_PER_SOURCE_PER_HOUR = 30
 
 # Tags that can execute code or otherwise escape the intended markup. They are
 # removed entirely from stored email HTML.
@@ -157,11 +177,19 @@ class NewsSnapshotEmail(models.Model):
 
         _logger.info("Inbound email received from: %s, subject: %s", email_from, subject)
 
-        # Extract sender domain
+        # Authorise the sender before doing any work. The alias accepts mail from
+        # anyone, so this is the access-control gate for the whole inbound
+        # pipeline. On the mail-gateway path _alias_get_error() already bounces
+        # rejected mail before it reaches here; raising as well covers direct
+        # calls (RPC/tests) and keeps the guard in one place.
+        reason = self._email_rejection_reason(msg_dict)
+        if reason:
+            _logger.warning(
+                "Rejected inbound email from %s: %s", email_from, reason
+            )
+            raise UserError(reason)
+
         domain = extract_domain(email_from)
-        if not domain:
-            _logger.warning("Could not extract domain from email_from: %s", email_from)
-            domain = "unknown"
 
         # Lookup or auto-create the news.source for this domain
         source = self._get_or_create_email_source(domain)
@@ -214,6 +242,126 @@ class NewsSnapshotEmail(models.Model):
             _logger.exception("Failed to create email log")
 
         return snapshot
+
+    # -------------------------------------------------------------------------
+    # Inbound sender policy
+    # -------------------------------------------------------------------------
+
+    def _find_email_source_by_domain(self, domain):
+        """Return the active email source registered for ``domain``, if any."""
+        if not domain:
+            return self.env["news.source"]
+        return self.env["news.source"].sudo().search(
+            [
+                ("source_type", "=", "email"),
+                ("sender_domain", "=", domain),
+                ("active", "=", True),
+            ],
+            limit=1,
+        )
+
+    def _is_new_source_allowed(self):
+        """Whether mail from an unregistered domain may create a new source.
+
+        Disabled by default: an unauthenticated sender must not be able to
+        create records and trigger AI calls at will. Enable with the
+        ``newsassistant_email.allow_new_sources`` system parameter.
+        """
+        value = self.env["ir.config_parameter"].sudo().get_param(
+            ALLOW_NEW_SOURCES_PARAM, default="False"
+        )
+        return str(value).strip().lower() in ("true", "1", "yes")
+
+    def _get_max_messages_per_source_per_hour(self):
+        """Per-source inbound rate limit (0 disables the limit)."""
+        value = self.env["ir.config_parameter"].sudo().get_param(
+            MAX_PER_SOURCE_PER_HOUR_PARAM,
+            default=str(DEFAULT_MAX_MESSAGES_PER_SOURCE_PER_HOUR),
+        )
+        try:
+            return max(0, int(value))
+        except (TypeError, ValueError):
+            return DEFAULT_MAX_MESSAGES_PER_SOURCE_PER_HOUR
+
+    def _is_source_rate_limited(self, source):
+        """Whether ``source`` already received the hourly maximum of messages.
+
+        Only inbound *listing* snapshots (one per received message) are
+        counted. A single newsletter spawns an extra article (child) snapshot
+        per extracted article, all carrying the same ``source_id``; counting
+        those would let one message consume the whole hourly budget and bounce
+        the source's next legitimate message.
+        """
+        limit = self._get_max_messages_per_source_per_hour()
+        if limit <= 0:
+            return False
+        since = fields.Datetime.now() - timedelta(hours=1)
+        recent = self.env["news.snapshot"].sudo().search_count(
+            [
+                ("source_id", "=", source.id),
+                ("is_listing", "=", True),
+                ("captured_at", ">=", since),
+            ]
+        )
+        return recent >= limit
+
+    def _email_rejection_reason(self, msg_dict):
+        """Return a reason to reject an inbound message, or ``None`` to accept.
+
+        The shared mailbox alias accepts mail from anyone, so this is the
+        authorisation gate: an unknown sender domain is rejected unless
+        new-source creation is explicitly enabled, and a per-source hourly cap
+        bounds the work (and LLM cost) a single sender can trigger.
+        """
+        email_from = msg_dict.get("email_from") or ""
+        domain = extract_domain(email_from)
+        if not domain:
+            return _(
+                "The sender address could not be determined: %s", email_from[:120]
+            )
+        source = self._find_email_source_by_domain(domain)
+        if not source:
+            if not self._is_new_source_allowed():
+                return _(
+                    "The sender domain %(domain)s is not a registered news "
+                    "source. An administrator must add it under News Assistant "
+                    "→ Sources, or enable incoming mail from unknown senders in "
+                    "the News Assistant settings.",
+                    domain=domain,
+                )
+            return None
+        if self._is_source_rate_limited(source):
+            return _(
+                "Rate limit reached for source %(name)s: at most %(limit)s "
+                "message(s) per hour.",
+                name=source.name,
+                limit=self._get_max_messages_per_source_per_hour(),
+            )
+        return None
+
+    def _alias_get_error(self, message, message_dict, alias):
+        """Reject inbound mail that fails the sender policy (gateway path).
+
+        Returning an ``AliasError`` makes the mail gateway bounce the message
+        before any record is created, so the shared alias can no longer be used
+        to create sources/snapshots or enqueue AI jobs at will.
+        """
+        error = super()._alias_get_error(message, message_dict, alias)
+        if error:
+            return error
+        # Only guard the creation path; replies to an existing thread do not
+        # reach the model through this alias.
+        if self:
+            return False
+        reason = self._email_rejection_reason(message_dict)
+        if reason:
+            _logger.warning(
+                "Bouncing inbound email from %s: %s",
+                message_dict.get("email_from"),
+                reason,
+            )
+            return AliasError("error_sender_not_allowed", reason)
+        return False
 
     # -------------------------------------------------------------------------
     # Newsletter Article Discovery
@@ -453,19 +601,18 @@ class NewsSnapshotEmail(models.Model):
     def _get_or_create_email_source(self, domain):
         """Look up an email source by sender domain, or create one.
 
+        Creation only happens for senders that passed ``_email_rejection_reason``
+        (i.e. the domain was explicitly allowed). Callers must keep it that way
+        — this method itself does not re-authorise.
+
         Args:
             domain: The sender's email domain (e.g. 'example.com').
 
         Returns:
             A news.source record.
         """
-        NewsSource = self.env["news.source"]
-
         # Look for existing email source with this domain
-        source = NewsSource.sudo().search(
-            [("source_type", "=", "email"), ("sender_domain", "=", domain)],
-            limit=1,
-        )
+        source = self._find_email_source_by_domain(domain)
         if source:
             _logger.info("Found existing email source for domain %s: %s", domain, source.name)
             return source
@@ -480,7 +627,7 @@ class NewsSnapshotEmail(models.Model):
             name = domain
 
         _logger.info("Creating new email source for domain %s with name '%s'", domain, name)
-        source = NewsSource.sudo().create({
+        source = self.env["news.source"].sudo().create({
             "name": name,
             "source_type": "email",
             "sender_domain": domain,

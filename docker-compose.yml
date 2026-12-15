@@ -23,6 +23,13 @@ services:
     shm_size: 1g
     environment:
       - CRAWL4AI_API_TOKEN=${CRAWL4AI_API_TOKEN:-dev-token}
+    # Chromium takes a while to boot; give it room before the first check.
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:11235/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
     networks:
       - newsassistant-net
 
@@ -31,7 +38,15 @@ services:
     container_name: odoo-newsassistant
     restart: unless-stopped
     depends_on:
-      - postgres
+      postgres:
+        condition: service_started
+      # Start the scraper alongside Odoo, so a partial `docker compose up odoo`
+      # can no longer leave website crawling silently broken.
+      # `required: false` keeps the standalone-crawl4ai deployment pattern working;
+      # not `service_healthy` so an unhealthy scraper never blocks the web server.
+      crawl4ai:
+        condition: service_started
+        required: false
     ports:
       - "127.0.0.1:8069:8069"
     environment:

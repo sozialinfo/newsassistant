@@ -12,6 +12,14 @@
                         <field name="newsassistant_email_alias_name"
                                placeholder="newsassistant"/>
                     </setting>
+                    <setting string="Accept Mail from Unknown Senders"
+                             help="Off: only senders with a registered email source are processed, and everything else is bounced. On: any sender can create a source and trigger AI extraction.">
+                        <field name="newsassistant_email_allow_new_sources"/>
+                    </setting>
+                    <setting string="Max Messages per Source per Hour"
+                             help="Inbound rate limit per source. Bounds the AI processing a sender can trigger; set to 0 to disable.">
+                        <field name="newsassistant_email_max_messages_per_source_per_hour"/>
+                    </setting>
                 </block>
             </xpath>
         </field>

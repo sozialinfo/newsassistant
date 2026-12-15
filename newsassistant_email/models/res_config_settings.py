@@ -4,6 +4,12 @@
 """Settings extension for newsassistant_email: email alias configuration."""
 from odoo import api, fields, models
 
+from .news_snapshot_email import (
+    ALLOW_NEW_SOURCES_PARAM,
+    DEFAULT_MAX_MESSAGES_PER_SOURCE_PER_HOUR,
+    MAX_PER_SOURCE_PER_HOUR_PARAM,
+)
+
 
 class ResConfigSettings(models.TransientModel):
     _inherit = "res.config.settings"
@@ -12,6 +18,24 @@ class ResConfigSettings(models.TransientModel):
         string="Email Alias",
         help="The alias name for inbound newsletters (e.g. 'newsassistant' → newsassistant@yourdomain.com)",
         config_parameter="newsassistant_email.alias_name",
+    )
+    newsassistant_email_allow_new_sources = fields.Boolean(
+        string="Accept Mail from Unknown Senders",
+        config_parameter=ALLOW_NEW_SOURCES_PARAM,
+        default=False,
+        help="Security-sensitive. When off (recommended), only senders whose "
+             "domain matches a registered email source are processed; mail from "
+             "any other domain is bounced. When on, any sender can create a new "
+             "source and trigger AI extraction, which exposes the mailbox to "
+             "spam, storage abuse and paid-API abuse.",
+    )
+    newsassistant_email_max_messages_per_source_per_hour = fields.Integer(
+        string="Max Messages per Source per Hour",
+        config_parameter=MAX_PER_SOURCE_PER_HOUR_PARAM,
+        default=DEFAULT_MAX_MESSAGES_PER_SOURCE_PER_HOUR,
+        help="Per-source inbound rate limit. Bounds how much AI processing a "
+             "sender (or a spoofed sender address) can trigger per hour. "
+             "Set to 0 to disable the limit.",
     )
 
     def set_values(self):

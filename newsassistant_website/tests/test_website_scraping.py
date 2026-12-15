@@ -83,6 +83,40 @@ class TestWebsiteListingScrape(TransactionCase):
         with self.assertRaises(RetryableJobError):
             self.source._scrape_listing()
 
+    def test_record_fetch_failure_marks_source(self):
+        """A recorded fetch failure marks the source and writes one warning log."""
+        self.source._record_fetch_failure(
+            "Fetch failed, retry scheduled: crawl4ai unreachable", duration=0.1
+        )
+
+        self.assertEqual(self.source.state, "error")
+        self.assertIn("crawl4ai unreachable", self.source.error_message)
+        logs = self.env["news.log"].search([
+            ("source_id", "=", self.source.id),
+            ("category", "=", "listing"),
+        ])
+        self.assertEqual(len(logs), 1)
+        self.assertEqual(logs.level, "warning")
+
+    def test_record_fetch_failure_logs_once_per_distinct_failure(self):
+        """The same failure is logged once, and a new one adds another log."""
+        for _ in range(3):
+            self.source._record_fetch_failure("Fetch failed: same error", duration=0.1)
+
+        logs = self.env["news.log"].search([
+            ("source_id", "=", self.source.id),
+            ("category", "=", "listing"),
+        ])
+        self.assertEqual(len(logs), 1)
+
+        self.source._record_fetch_failure("Fetch failed: a different error", duration=0.1)
+        logs = self.env["news.log"].search([
+            ("source_id", "=", self.source.id),
+            ("category", "=", "listing"),
+        ])
+        self.assertEqual(len(logs), 2)
+        self.assertIn("a different error", self.source.error_message)
+
     @patch("odoo.addons.newsassistant_website.models.news_source_website.NewsSourceWebsite._fetch_page")
     def test_scrape_listing_updates_source_state(self, mock_fetch):
         """Successful listing scrape updates source state and last_scrape_date."""

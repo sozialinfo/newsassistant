@@ -3,6 +3,18 @@
     <record id="mail_alias_news_snapshot" model="mail.alias">
         <field name="alias_name">newsassistant</field>
         <field name="alias_model_id" ref="newsassistant.model_news_snapshot"/>
-        <field name="alias_contact">followers</field>
+        <!-- This alias is a shared inbox with no alias_parent_thread_id, so the
+             "followers" contact restriction cannot be resolved on this Odoo
+             version (BaseModel._alias_get_error returns a configuration error
+             and the message is bounced). Accept mail from anyone, like a
+             catchall inbox.
+
+             The alias itself is therefore not an access control: ingestion is
+             authorised in code by news.snapshot._alias_get_error / message_new,
+             which only accept senders whose domain matches a registered
+             news.source (unless "Accept Mail from Unknown Senders" is enabled)
+             and rate limit each source. See
+             newsassistant_email/models/news_snapshot_email.py. -->
+        <field name="alias_contact">everyone</field>
     </record>
 </odoo>

@@ -107,6 +107,39 @@ class NewsSourceWebsite(models.Model):
 
         return log
 
+    def _record_fetch_failure(self, message, entries=None, job_id=None, duration=None):
+        """Record a transient listing-fetch failure so it survives a retry.
+
+        ``queue_job`` rolls back the job's own transaction when it reschedules a
+        ``RetryableJobError`` and forbids commits from inside the job, so a
+        failure written on the job's cursor is discarded before the retry — and
+        the source keeps showing its previous, stale state (its ``state`` stays
+        ``ok`` even though crawling is broken). When running inside a queue job
+        we therefore persist the failure on a separate, immediately committed
+        transaction, so the source visibly reports the problem in the UI while
+        retries continue. Outside a queue job the current cursor is committed at
+        the end of the request anyway, so the write happens on it directly.
+        """
+        def record(source):
+            # Only log the first occurrence of a given failure, not once per retry.
+            if source.state == "error" and source.error_message == message:
+                return
+            source.write({"state": "error", "error_message": message})
+            source._create_listing_log(
+                level="warning",
+                message=message,
+                duration=duration,
+                entries=entries or [],
+                job_id=job_id,
+            )
+
+        if job_id:
+            with self.env.registry.cursor() as cr:
+                env = api.Environment(cr, self.env.uid, self.env.context)
+                record(self.with_env(env))
+        else:
+            record(self)
+
     def _fetch_page(self, url):
         """Fetch ``url`` through the scraping provider selected in settings.
 
@@ -182,7 +215,16 @@ class NewsSourceWebsite(models.Model):
                 duration=fetch_duration,
                 metadata={"url": self.url, "content_length": len(content)},
             )
-        except RetryableJobError:
+        except RetryableJobError as e:
+            fetch_duration = time.time() - fetch_start
+            add_entry("warning", f"Page fetch failed, will retry: {e}", duration=fetch_duration)
+            _logger.warning("Transient fetch error for source %s: %s", self.name, e)
+            self._record_fetch_failure(
+                message=f"Fetch failed, retry scheduled: {e}",
+                entries=log_entries,
+                job_id=job_id,
+                duration=time.time() - start_time,
+            )
             raise
         except ValueError as e:
             fetch_duration = time.time() - fetch_start
