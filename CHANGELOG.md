@@ -89,6 +89,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `queue_job` rolls back the job's own transaction on a `RetryableJobError` and
   forbids commits inside a job, the failure is persisted on a separate,
   immediately committed transaction.
+- `newsassistant`: the `news.article` kanban card no longer renders broken and
+  now opens the record on click (both Odoo 16 regressions). Odoo 16 lays
+  `.o_kanban_record` out as a flex row and styles every direct child div as a
+  full-width card face, so the `kanban-box` template's two top-level divs sat
+  side by side and overflowed the column; the card is now wrapped in a single
+  root div (Odoo 17+ stacks the children via CSS; 16 does not). The card also
+  lacked `oe_kanban_global_click`, which Odoo 16 needs to open the form on a
+  card click (Odoo 17+ defaults `can_open` to true).
 
 ## [16.0] - 2026-12-14
 
